@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Gmail Quiet — Tactile Craft Edition. A visual and interaction craft study exploring calmer inbox hierarchy, pixel-aligned light/dark surfaces, and tactile triage controls.">
+  <meta name="theme-color" content="#121214">
+  <meta name="color-scheme" content="dark">
+  <title>Gmail Quiet — Tactile Craft Edition</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318181B'/%3E%3Crect x='6' y='9' width='20' height='14' rx='2.5' fill='none' stroke='%23F4F4F0' stroke-width='2'/%3E%3Cpath d='M7 11l9 7 9-7' fill='none' stroke='%23F04E30' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#gmail-quiet" class="skip-link">Skip to interactive showcase</a>
+
+  <main id="main">
+    <section id="gmail-quiet" class="gq-section" data-view="after" aria-labelledby="gq-headline">
+      <div class="gq-inner">
+
+        <!-- Hero Header & Global Toggle -->
+        <header class="gq-header">
+          <div class="gq-header-copy">
+            <p class="gq-eyebrow">CONCEPT SPRINT — VISUAL &amp; INTERACTION CRAFT</p>
+            <h1 id="gq-headline" class="gq-headline">Gmail Quiet — Tactile Craft Edition</h1>
+            <p class="gq-subtitle">Calm hierarchy and tactile controls for everyday email.</p>
+          </div>
+
+          <div class="gq-mode-toggle" role="group" aria-label="Compare Quiet Surface and Legacy Gmail">
+            <button type="button" class="gq-mode-btn" data-view-target="after" aria-pressed="true">
+              After: Quiet Surface
+            </button>
+            <button type="button" class="gq-mode-btn" data-view-target="before" aria-pressed="false">
+              Before: Legacy Gmail
+            </button>
+          </div>
+        </header>
+
+        <!-- Mobile-only (<768px) Warm Paper / Tactile Dark toggle pill -->
+        <div class="gq-mobile-theme-bar">
+          <div class="gq-mobile-theme-pill" role="group" aria-label="Surface theme">
+            <button type="button" class="gq-mobile-theme-btn" data-theme-target="light" aria-pressed="true">
+              <span class="gq-swatch gq-swatch--light" aria-hidden="true"></span>
+              Warm Paper
+            </button>
+            <button type="button" class="gq-mobile-theme-btn" data-theme-target="dark" aria-pressed="false">
+              <span class="gq-swatch gq-swatch--dark" aria-hidden="true"></span>
+              Tactile Dark
+            </button>
+          </div>
+        </div>
+
+        <!-- Hero Centerpiece: 16:9 Rounded Desktop Browser Frame -->
+        <div class="gq-frame" data-filter="focus" data-snooze-step="0" data-mobile-theme="light" data-screen="inbox">
+
+          <!-- AFTER: Pixel-Aligned Interactive Split Stage -->
+          <div class="gq-after-stage">
+            <!-- Base interactive layer (Desktop): Swiss Tactile Dark -->
+            <div class="gq-surface gq-surface--dark" data-gq-surface="dark"></div>
+
+            <!-- Clipped visual twin (Desktop): Warm Google Paper -->
+            <div class="gq-surface gq-surface--light" data-gq-surface="light" aria-hidden="true" inert></div>
+
+            <!-- Vertical Draggable Split Divider Handle -->
+            <div class="gq-divider">
+              <div class="gq-divider-line" aria-hidden="true"></div>
+              <div
+                class="gq-divider-handle"
+                role="slider"
+                tabindex="0"
+                aria-label="Drag to compare Warm Google Paper light mode and Swiss Tactile Dark mode"
+                aria-orientation="horizontal"
+                aria-valuemin="8"
+                aria-valuemax="92"
+                aria-valuenow="50"
+                aria-valuetext="50% Warm Google Paper light mode, 50% Swiss Tactile Dark mode"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 3 12 9 6"></polyline>
+                  <polyline points="15 6 21 12 15 18"></polyline>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- BEFORE: Crowded Legacy Gmail Inbox Comparison -->
+          <div class="gq-before-stage" aria-label="Before: Legacy Gmail crowded inbox layout">
+            <div class="gq-legacy-chrome">
+              <div class="gq-traffic-lights" aria-hidden="true">
+                <span class="gq-traffic-dot"></span>
+                <span class="gq-traffic-dot"></span>
+                <span class="gq-traffic-dot"></span>
+              </div>
+              <div class="gq-legacy-url" aria-hidden="true">mail.google.com/mail/u/0/#inbox</div>
+              <span class="gq-legacy-badge">Equal Weight · High Noise</span>
+            </div>
+
+            <div class="gq-legacy-topbar" aria-hidden="true">
+              <div class="gq-legacy-logo">
+                <span class="gq-legacy-menu">☰</span>
+                <span>Gmail</span>
+              </div>
+              <div class="gq-legacy-search">
+                <span>Search in mail</span>
+                <span>☰</span>
+              </div>
+              <div class="gq-legacy-tools">
+                <span class="gq-legacy-tool-dot">?</span>
+                <span class="gq-legacy-tool-dot">⚙</span>
+                <span class="gq-legacy-tool-dot">⋮⋮⋮</span>
+                <span class="gq-legacy-tool-dot">TC</span>
+              </div>
+            </div>
+
+            <div class="gq-legacy-body">
+              <aside class="gq-legacy-sidebar" aria-hidden="true">
+                <div class="gq-legacy-compose">✎ Compose</div>
+                <div class="gq-legacy-nav-item gq-legacy-nav-item--active"><span>Inbox</span><span>1,428</span></div>
+                <div class="gq-legacy-nav-item"><span>Starred</span><span></span></div>
+                <div class="gq-legacy-nav-item"><span>Snoozed</span><span></span></div>
+                <div class="gq-legacy-nav-item"><span>Sent</span><span></span></div>
+                <div class="gq-legacy-nav-item"><span>Drafts</span><span>19</span></div>
+                <div class="gq-legacy-nav-item"><span>Important</span><span></span></div>
+                <div class="gq-legacy-nav-item"><span>All Mail</span><span></span></div>
+                <div class="gq-legacy-nav-item"><span>Spam</span><span>84</span></div>
+                <div class="gq-legacy-nav-item"><span>Categories</span><span>▾</span></div>
+                <div class="gq-legacy-nav-item"><span>Labels</span><span>+</span></div>
+              </aside>
+
+              <div class="gq-legacy-main">
+                <div class="gq-legacy-toolbar" aria-hidden="true">
+                  <span>☐ ▾ &nbsp; ↻ &nbsp; ⋮</span>
+                  <span>1–50 of 1,428 &nbsp; ‹ &nbsp; ›</span>
+                </div>
+
+                <div class="gq-legacy-tabs" aria-hidden="true">
+                  <div class="gq-legacy-tab gq-legacy-tab--active">Primary</div>
+                  <div class="gq-legacy-tab">Promotions <span class="gq-legacy-pill gq-legacy-pill--green">50 new</span></div>
+                  <div class="gq-legacy-tab">Social <span class="gq-legacy-pill gq-legacy-pill--blue">28 new</span></div>
+                  <div class="gq-legacy-tab">Updates <span class="gq-legacy-pill gq-legacy-pill--orange">99+ new</span></div>
+                </div>
+
+                <ul class="gq-legacy-rows" role="list">
+                  <li class="gq-legacy-row gq-legacy-row--unread">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
+                    <span class="gq-legacy-sender">CloudStore Deals</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-tag gq-legacy-tag--ad">Ad</span>48-Hour Holiday Sale — Save 40% on workspace gear <span class="gq-legacy-snippet">— Don’t miss today’s flash bundle...</span></span>
+                    <span class="gq-legacy-date">10:21 AM</span>
+                  </li>
+                  <li class="gq-legacy-row gq-legacy-row--unread">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
+                    <span class="gq-legacy-sender">Stripe Billing</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Receipts</span>Your receipt from Figma (#4821-904) <span class="gq-legacy-snippet">— Amount paid: $15.00 USD on Dec 24...</span></span>
+                    <span class="gq-legacy-date">10:19 AM</span>
+                  </li>
+                  <li class="gq-legacy-row gq-legacy-row--unread">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
+                    <span class="gq-legacy-sender">Jira Notifications</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-tag gq-legacy-tag--alert">AUTO</span>[DS-412] 14 comments added to sprint backlog <span class="gq-legacy-snippet">— Bot moved status to In Progress...</span></span>
+                    <span class="gq-legacy-date">10:16 AM</span>
+                  </li>
+                  <li class="gq-legacy-row gq-legacy-row--unread">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
+                    <span class="gq-legacy-sender">Elena Rostova</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Work</span>Q1 Product Roadmap &amp; Schedule <span class="gq-legacy-snippet">— Ready for sign-off before Thu 3 PM, 2 files...</span></span>
+                    <span class="gq-legacy-date">10:14 AM</span>
+                  </li>
+                  <li class="gq-legacy-row">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
+                    <span class="gq-legacy-sender">Apple Store</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Orders</span>Order confirmation W904218 — USB-C Woven Cable <span class="gq-legacy-snippet">— Thank you for your order, shipping soon...</span></span>
+                    <span class="gq-legacy-date">9:48 AM</span>
+                  </li>
+                  <li class="gq-legacy-row gq-legacy-row--unread">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
+                    <span class="gq-legacy-sender">Design Weekly</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Newsletter</span>Issue #214: 30 tools you missed this week <span class="gq-legacy-snippet">— Sponsored by CloudFlow Enterprise...</span></span>
+                    <span class="gq-legacy-date">9:15 AM</span>
+                  </li>
+                  <li class="gq-legacy-row">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
+                    <span class="gq-legacy-sender">LinkedIn Alerts</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Social</span>You appeared in 18 searches this week <span class="gq-legacy-snippet">— See who viewed your profile and connect...</span></span>
+                    <span class="gq-legacy-date">8:52 AM</span>
+                  </li>
+                  <li class="gq-legacy-row gq-legacy-row--unread">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
+                    <span class="gq-legacy-sender">GitHub Actions</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-tag">CI</span>[portfolio] Build succeeded on branch main <span class="gq-legacy-snippet">— Workflow run #842 completed in 1m 14s...</span></span>
+                    <span class="gq-legacy-date">8:10 AM</span>
+                  </li>
+                  <li class="gq-legacy-row">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
+                    <span class="gq-legacy-sender">Google Calendar</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Reminder</span>Reminder: Weekly Design Sync @ 11:00 AM <span class="gq-legacy-snippet">— Video call link attached for attendees...</span></span>
+                    <span class="gq-legacy-date">Yesterday</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /.gq-frame -->
+
+        <!-- Below-Frame Legend Bar -->
+        <div class="gq-caption-bar">
+          <div class="gq-caption-sides">
+            <span class="gq-caption-chip">
+              <span class="gq-swatch gq-swatch--light" aria-hidden="true"></span>
+              Warm Google Paper (#F8F6F1)
+            </span>
+            <span class="gq-caption-chip">
+              <span class="gq-swatch gq-swatch--dark" aria-hidden="true"></span>
+              Swiss Tactile Dark (#18181B)
+            </span>
+          </div>
+          <div class="gq-caption-actions">
+            <span class="gq-caption-hint">Drag divider · Click any thread · Keys E / S / K / R</span>
+            <button type="button" class="gq-reset-btn" id="gq-global-reset" hidden>Reset demo</button>
+          </div>
+        </div>
+
+        <div id="gq-live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+      </div>
+    </section>
+
+    <!-- Concise Editorial Context Strip -->
+    <section class="gq-notes" aria-labelledby="gq-insight-label">
+      <div class="gq-notes-inner">
+        <div class="gq-insight-block">
+          <p id="gq-insight-label" class="gq-notes-eyebrow">CORE DESIGN INSIGHT</p>
+          <blockquote class="gq-insight-quote">
+            “Gmail treats a quick receipt and a critical work thread with the exact same visual weight—turning your inbox into a spreadsheet instead of a calm workspace.”
+          </blockquote>
+        </div>
+
+        <div class="gq-craft-grid">
+          <article class="gq-craft-card">
+            <p class="gq-craft-num">01</p>
+            <h2 class="gq-craft-title">Calm Priority Surface</h2>
+            <p class="gq-craft-desc">A 3-detent Focus / All / Waiting switch keeps urgent work threads clear at the top with inline files, while receipts step back quietly.</p>
+          </article>
+
+          <article class="gq-craft-card">
+            <p class="gq-craft-num">02</p>
+            <h2 class="gq-craft-title">Clean Thread &amp; File Tray</h2>
+            <p class="gq-craft-desc">Click any email row to open a calm reading view with attached files and key decisions pinned cleanly right above the message.</p>
+          </article>
+
+          <article class="gq-craft-card">
+            <p class="gq-craft-num">03</p>
+            <h2 class="gq-craft-title">Mechanical Triage Bar &amp; Snooze Dial</h2>
+            <p class="gq-craft-desc">Archive, Keep, Reply, or turn the 3-detent Snooze dial to clear active threads into a quiet zero-inbox state with instant Undo.</p>
+          </article>
+        </div>
+
+        <footer class="gq-footer">
+          <p>Gmail Quiet — Visual &amp; Interaction Craft Study by Tomas Chen</p>
+          <a href="https://tomastw.github.io/portfolio_0.1/" target="_blank" rel="noopener noreferrer" class="gq-footer-link">
+            Back to Portfolio
+          </a>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <script defer src="app.js"></script>
+</body>
+</html>

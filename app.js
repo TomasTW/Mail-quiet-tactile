@@ -1,0 +1,1075 @@
+/* ==========================================================================
+   GMAIL QUIET — TACTILE CRAFT EDITION
+   Single-source-of-truth interactive controller rendering pixel-aligned
+   Warm Google Paper (light) and Swiss Tactile Dark (dark) surfaces.
+   ========================================================================== */
+(function initGmailQuietApp() {
+  const section = document.getElementById('gmail-quiet');
+  if (!section) return;
+
+  const frame = section.querySelector('.gq-frame');
+  const afterStage = section.querySelector('.gq-after-stage');
+  const darkSurface = section.querySelector('[data-gq-surface="dark"]');
+  const lightSurface = section.querySelector('[data-gq-surface="light"]');
+  const dividerHandle = section.querySelector('.gq-divider-handle');
+  const liveRegion = document.getElementById('gq-live-status');
+  const globalResetBtn = document.getElementById('gq-global-reset');
+  const modeButtons = Array.from(section.querySelectorAll('.gq-mode-btn'));
+  const mobileThemeButtons = Array.from(section.querySelectorAll('.gq-mobile-theme-btn'));
+
+  if (!frame || !afterStage || !darkSurface || !lightSurface) return;
+
+  const MIN_SPLIT = 8;
+  const MAX_SPLIT = 92;
+
+  const FILTER_HEADINGS = {
+    focus: 'Priority — Focus',
+    all: 'All Inbox',
+    waiting: 'Waiting — Awaiting Reply',
+  };
+
+  const SNOOZE_DETENTS = [
+    { short: '4 PM', full: 'Today 4:00 PM' },
+    { short: 'Tom. 9 AM', full: 'Tomorrow 9:00 AM' },
+    { short: 'Mon 9 AM', full: 'Next Mon 9:00 AM' },
+  ];
+
+  const INITIAL_THREADS = [
+    {
+      id: 'elena-roadmap',
+      sender: 'Elena Rostova',
+      role: 'Product Lead',
+      subject: 'Q1 Product Roadmap & Schedule',
+      snippet: 'Updated the schedule and quiet inbox scope after yesterday’s review — ready for sign-off before 3 PM.',
+      time: '10:14 AM',
+      bucket: 'focus',
+      urgent: true,
+      quiet: false,
+      attachments: [
+        {
+          name: 'roadmap_v2.pdf',
+          kind: 'pdf',
+          label: 'PDF',
+          size: '2.4 MB',
+          meta: 'PDF · 8 pages · Q1 launch schedule',
+        },
+        {
+          name: 'concept_board.png',
+          kind: 'png',
+          label: 'PNG',
+          size: '4.8 MB',
+          meta: 'PNG · 3200 × 1800 · Quiet surface comps',
+        },
+      ],
+      decisions: [
+        'Sign-off deadline: Thu 3:00 PM',
+        'Lock Q1 priority inbox & triage scope',
+        'Review concept_board.png before crit',
+      ],
+      body: [
+        'Hi Tomas — I trimmed the Q1 roadmap to focus on calmer scanning and fewer loud labels. Both the updated schedule PDF and the latest light/dark surface board are pinned above.',
+        'If the hierarchy feels right to you, reply before 3 PM Thursday so we can share it with the review team.',
+      ],
+    },
+    {
+      id: 'marcus-proofs',
+      sender: 'Marcus Lin',
+      role: 'Design Partner',
+      subject: 'Print Packaging Proofs — Final Bleed Check',
+      snippet: 'Sent the press-ready dieline to the print shop and waiting on matte paper stock confirmation.',
+      time: 'Yesterday',
+      bucket: 'waiting',
+      urgent: false,
+      quiet: false,
+      attachments: [
+        {
+          name: 'packaging_proof_r3.pdf',
+          kind: 'pdf',
+          label: 'PDF',
+          size: '3.1 MB',
+          meta: 'PDF · 4 pages · CMYK dieline & fold marks',
+        },
+      ],
+      decisions: [
+        'Waiting on printer stock confirmation',
+        'No action needed until Fri AM reply',
+      ],
+      body: [
+        'I uploaded the round-three packaging proof with the corrected bleed margins. The print shop expects to confirm stock availability by Friday morning.',
+        'Keeping this in Waiting so it stays out of your Focus list until they write back.',
+      ],
+    },
+    {
+      id: 'stripe-receipt',
+      sender: 'Stripe Billing',
+      role: 'Billing',
+      subject: 'Your receipt from Figma (#4821-904) — Paid $15.00',
+      snippet: 'Receipt for monthly seat renewal paid on December 24.',
+      time: '9:02 AM',
+      bucket: 'receipt',
+      urgent: false,
+      quiet: true,
+      attachments: [],
+      decisions: [
+        'Paid $15.00 · Auto-filed to Receipts',
+        'Invoice #4821-904',
+      ],
+      body: [
+        'Thank you for your payment of $15.00 USD to Figma on December 24, 2026.',
+        'No reply is required. Routine receipts stay visually quiet so urgent messages remain easy to spot.',
+      ],
+    },
+    {
+      id: 'apple-receipt',
+      sender: 'Apple Store',
+      role: 'Order Update',
+      subject: 'Order confirmation W904218 — USB-C Woven Cable',
+      snippet: 'Your order is confirmed and scheduled to arrive Friday.',
+      time: 'Yesterday',
+      bucket: 'receipt',
+      urgent: false,
+      quiet: true,
+      attachments: [],
+      decisions: [
+        'Order W904218 · Arriving Friday',
+        'Auto-filed to Receipts',
+      ],
+      body: [
+        'We received your order W904218 for one USB-C Woven Charge Cable (2 m). Standard delivery is estimated for Friday.',
+        'Stored quietly below your priority threads for reference when you need it.',
+      ],
+    },
+  ];
+
+  function cloneThreads() {
+    return INITIAL_THREADS.map((t) => ({
+      ...t,
+      status: 'inbox',
+      kept: false,
+      replied: false,
+      snoozedUntil: null,
+    }));
+  }
+
+  const state = {
+    view: 'after',
+    mobileTheme: 'light',
+    splitPct: 50,
+    filter: 'focus',
+    openThreadId: null,
+    selectedThreadId: 'elena-roadmap',
+    selectedFile: null,
+    replyOpen: false,
+    replyDraft: '',
+    snoozeStep: 0,
+    threads: cloneThreads(),
+    history: [],
+    statusMessage: '',
+    lastAction: null,
+  };
+
+  const mobileMq = window.matchMedia('(max-width: 767px)');
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function announce(msg) {
+    if (!liveRegion) return;
+    liveRegion.textContent = '';
+    requestAnimationFrame(() => {
+      liveRegion.textContent = msg;
+    });
+  }
+
+  function getThreadById(id) {
+    return state.threads.find((t) => t.id === id) || null;
+  }
+
+  function getVisibleThreads() {
+    return state.threads.filter((t) => {
+      if (t.status !== 'inbox') return false;
+      if (state.filter === 'focus') return t.bucket === 'focus' || t.bucket === 'receipt';
+      if (state.filter === 'waiting') return t.bucket === 'waiting';
+      return true;
+    });
+  }
+
+  function getActiveTargetThread() {
+    if (state.openThreadId) return getThreadById(state.openThreadId);
+    const visible = getVisibleThreads();
+    const sel = visible.find((t) => t.id === state.selectedThreadId);
+    if (sel) return sel;
+    return visible[0] || null;
+  }
+
+  function computeDefaultStatus() {
+    const visible = getVisibleThreads();
+    const urgentCount = visible.filter((t) => t.urgent).length;
+    const receiptCount = visible.filter((t) => t.quiet).length;
+    if (visible.length === 0) return 'All clear';
+    if (state.filter === 'focus') {
+      const parts = [];
+      if (urgentCount > 0) parts.push(`${urgentCount} urgent`);
+      if (receiptCount > 0) parts.push(`${receiptCount} quiet receipt${receiptCount === 1 ? '' : 's'}`);
+      return parts.join(' · ') || `${visible.length} thread${visible.length === 1 ? '' : 's'}`;
+    }
+    if (state.filter === 'waiting') {
+      return `${visible.length} awaiting reply`;
+    }
+    return `${visible.length} thread${visible.length === 1 ? '' : 's'} · balanced view`;
+  }
+
+  function hasChanges() {
+    return (
+      state.history.length > 0 ||
+      state.threads.some((t) => t.status !== 'inbox' || t.kept || t.replied)
+    );
+  }
+
+  function syncGlobalResetVisibility() {
+    if (globalResetBtn) {
+      globalResetBtn.hidden = !hasChanges();
+    }
+  }
+
+  function syncSurfaceInteractivity() {
+    const isMobile = mobileMq.matches;
+    if (!isMobile) {
+      darkSurface.inert = false;
+      darkSurface.removeAttribute('aria-hidden');
+      lightSurface.inert = true;
+      lightSurface.setAttribute('aria-hidden', 'true');
+    } else if (state.mobileTheme === 'light') {
+      lightSurface.inert = false;
+      lightSurface.removeAttribute('aria-hidden');
+      darkSurface.inert = true;
+      darkSurface.setAttribute('aria-hidden', 'true');
+    } else {
+      darkSurface.inert = false;
+      darkSurface.removeAttribute('aria-hidden');
+      lightSurface.inert = true;
+      lightSurface.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function setSplit(nextPct) {
+    state.splitPct = Math.max(MIN_SPLIT, Math.min(MAX_SPLIT, Math.round(nextPct * 10) / 10));
+    frame.style.setProperty('--gq-split', `${state.splitPct}%`);
+    if (dividerHandle) {
+      const rounded = Math.round(state.splitPct);
+      dividerHandle.setAttribute('aria-valuenow', String(rounded));
+      dividerHandle.setAttribute(
+        'aria-valuetext',
+        `${rounded}% Warm Google Paper light mode, ${100 - rounded}% Swiss Tactile Dark mode`
+      );
+    }
+  }
+
+  function renderAttachmentIcon(kind) {
+    return kind === 'png' ? 'gq-file-badge--png' : 'gq-file-badge--pdf';
+  }
+
+  function renderInboxHTML() {
+    const visible = getVisibleThreads();
+    const activeTarget = getActiveTargetThread();
+    const heading = FILTER_HEADINGS[state.filter] || 'Priority — Focus';
+    const statusText = state.statusMessage || computeDefaultStatus();
+
+    if (visible.length === 0) {
+      const titleMap = {
+        focus: 'Focus clear',
+        all: 'Inbox quiet',
+        waiting: 'Nothing waiting',
+      };
+      const descMap = {
+        focus: 'You triaged every priority thread. No clutter, no leftover noise.',
+        all: 'Every message is archived or snoozed into a calm schedule.',
+        waiting: 'No pending replies right now. Switch back to Focus or All.',
+      };
+      return `
+        <div class="gq-stage-main">
+          <div class="gq-stream-meta">
+            <span>${escapeHtml(heading)}</span>
+            <span class="gq-stream-status">${escapeHtml(statusText)}</span>
+          </div>
+          <div class="gq-zero-state">
+            <span class="gq-zero-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </span>
+            <h3 class="gq-zero-title">${escapeHtml(titleMap[state.filter] || 'Inbox quiet')}</h3>
+            <p class="gq-zero-desc">${escapeHtml(descMap[state.filter] || 'Everything is calm.')}</p>
+            <div class="gq-zero-actions">
+              ${state.history.length > 0 ? '<button type="button" class="gq-zero-btn" data-gq-action="undo">Undo last</button>' : ''}
+              <button type="button" class="gq-zero-btn gq-zero-btn--primary" data-gq-action="reset">Reset demo</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const rowsHtml = visible
+      .map((t) => {
+        const isSelected = activeTarget && activeTarget.id === t.id && !t.quiet;
+        const rowClass = t.urgent
+          ? 'gq-row gq-row--urgent'
+          : t.quiet
+            ? 'gq-row gq-row--quiet'
+            : 'gq-row gq-row--standard';
+        const dotHtml = t.urgent
+          ? '<span class="gq-priority-dot"></span>'
+          : t.quiet
+            ? '<span class="gq-quiet-dash"></span>'
+            : '<span class="gq-waiting-dot"></span>';
+
+        const chipsHtml =
+          t.attachments.length > 0 && !t.quiet
+            ? `<div class="gq-attachment-tray" aria-label="Attachments for ${escapeHtml(t.subject)}">
+                ${t.attachments
+                  .map(
+                    (f) => `
+                  <button
+                    type="button"
+                    class="gq-attachment-chip"
+                    data-gq-action="open-file"
+                    data-thread-id="${escapeHtml(t.id)}"
+                    data-file-name="${escapeHtml(f.name)}"
+                  >
+                    <span class="gq-file-badge ${renderAttachmentIcon(f.kind)}" aria-hidden="true">${escapeHtml(f.label)}</span>
+                    <span>${escapeHtml(f.name)}</span>
+                    <span class="gq-file-size">${escapeHtml(f.size)}</span>
+                  </button>`
+                  )
+                  .join('')}
+              </div>`
+            : '';
+
+        if (t.quiet) {
+          return `
+            <li class="${rowClass}">
+              <div class="gq-row-dot-slot" aria-hidden="true">${dotHtml}</div>
+              <div class="gq-row-content">
+                <button type="button" class="gq-row-trigger" data-gq-action="open-thread" data-thread-id="${escapeHtml(t.id)}">
+                  <span class="gq-row-trigger-main">
+                    <span class="gq-sender">${escapeHtml(t.sender)}</span>
+                    <span class="gq-subject">${escapeHtml(t.subject)}</span>
+                    <span class="gq-quiet-tag">Receipt</span>
+                  </span>
+                  <time class="gq-time">${escapeHtml(t.time)}</time>
+                </button>
+              </div>
+            </li>`;
+        }
+
+        return `
+          <li class="${rowClass}${isSelected ? ' gq-row--selected' : ''}">
+            <div class="gq-row-dot-slot" aria-hidden="true">${dotHtml}</div>
+            <div class="gq-row-content">
+              <button type="button" class="gq-row-trigger" data-gq-action="open-thread" data-thread-id="${escapeHtml(t.id)}">
+                <span class="gq-row-trigger-main">
+                  <span class="gq-row-topline">
+                    <span class="gq-sender">${escapeHtml(t.sender)}</span>
+                    <span class="gq-sender-role">· ${escapeHtml(t.role)}</span>
+                    ${t.urgent ? '<span class="gq-urgent-pill">Urgent</span>' : ''}
+                    ${t.kept ? '<span class="gq-kept-pill">Kept</span>' : ''}
+                    ${t.replied ? '<span class="gq-kept-pill">Replied</span>' : ''}
+                  </span>
+                  <span class="gq-subject">${escapeHtml(t.subject)}</span>
+                  <span class="gq-snippet">${escapeHtml(t.snippet)}</span>
+                </span>
+                <time class="gq-time">${escapeHtml(t.time)}</time>
+              </button>
+              ${chipsHtml}
+            </div>
+          </li>`;
+      })
+      .join('');
+
+    return `
+      <div class="gq-stage-main">
+        <div class="gq-stream-meta">
+          <span>${escapeHtml(heading)}</span>
+          <span class="gq-stream-status">${escapeHtml(statusText)}</span>
+        </div>
+        <ul class="gq-mail-list" role="list">${rowsHtml}</ul>
+      </div>
+    `;
+  }
+
+  function renderReadingHTML(thread, surfaceKey) {
+    const statusText = state.statusMessage || 'Reading view';
+    const replyFieldId = `gq-reply-field-${surfaceKey}-${thread.id}`;
+    const activeFileObj =
+      state.selectedFile && state.selectedFile.threadId === thread.id
+        ? thread.attachments.find((f) => f.name === state.selectedFile.name) || null
+        : null;
+
+    const filesHtml =
+      thread.attachments.length > 0
+        ? `<div class="gq-file-cards">
+            ${thread.attachments
+              .map((f) => {
+                const isActive = activeFileObj && activeFileObj.name === f.name;
+                return `
+                <button
+                  type="button"
+                  class="gq-file-card"
+                  data-gq-action="toggle-file"
+                  data-thread-id="${escapeHtml(thread.id)}"
+                  data-file-name="${escapeHtml(f.name)}"
+                  aria-pressed="${isActive ? 'true' : 'false'}"
+                >
+                  <span class="gq-file-badge ${renderAttachmentIcon(f.kind)}" aria-hidden="true">${escapeHtml(f.label)}</span>
+                  <span class="gq-file-card-name">${escapeHtml(f.name)}</span>
+                  <span class="gq-file-size">${escapeHtml(f.size)}</span>
+                </button>`;
+              })
+              .join('')}
+          </div>`
+        : '<p class="gq-file-empty">No files attached to this message.</p>';
+
+    const previewHtml = activeFileObj
+      ? `<div class="gq-file-preview-strip" role="status">
+          <span><strong>${escapeHtml(activeFileObj.name)}</strong></span>
+          <span class="gq-file-preview-meta">${escapeHtml(activeFileObj.meta)}</span>
+        </div>`
+      : '';
+
+    const replyHtml = state.replyOpen
+      ? `<form class="gq-reply-bar" data-gq-reply-form>
+          <label class="sr-only" for="${escapeHtml(replyFieldId)}">Quick reply</label>
+          <input
+            id="${escapeHtml(replyFieldId)}"
+            type="text"
+            class="gq-reply-input"
+            data-gq-reply-input
+            value="${escapeHtml(state.replyDraft)}"
+            placeholder="Write a quick reply to ${escapeHtml(thread.sender)}…"
+            autocomplete="off"
+          >
+          <button type="button" class="gq-reply-cancel" data-gq-action="cancel-reply">Cancel</button>
+          <button type="submit" class="gq-reply-send">Send</button>
+        </form>`
+      : '';
+
+    return `
+      <div class="gq-stage-main gq-reading-view">
+        <div class="gq-reading-topbar">
+          <button type="button" class="gq-back-btn" data-gq-action="back">
+            <span aria-hidden="true">←</span>
+            <span>Inbox</span>
+          </button>
+          <span class="gq-stream-status">${escapeHtml(statusText)}</span>
+        </div>
+
+        <div class="gq-reading-head">
+          <div>
+            <h3 class="gq-reading-title">${escapeHtml(thread.subject)}</h3>
+            <div class="gq-reading-meta">
+              <span><strong>${escapeHtml(thread.sender)}</strong> · ${escapeHtml(thread.role)}</span>
+              ${thread.urgent ? '<span class="gq-urgent-pill">Urgent</span>' : ''}
+              ${thread.kept ? '<span class="gq-kept-pill">Kept</span>' : ''}
+              ${thread.replied ? '<span class="gq-kept-pill">Replied</span>' : ''}
+            </div>
+          </div>
+          <time class="gq-time">${escapeHtml(thread.time)}</time>
+        </div>
+
+        <div class="gq-pinned-grid">
+          <div class="gq-pinned-panel">
+            <p class="gq-pinned-label">Pinned File Tray</p>
+            ${filesHtml}
+          </div>
+          <div class="gq-pinned-panel">
+            <p class="gq-pinned-label">Key Decisions</p>
+            <ul class="gq-decisions-list" role="list">
+              ${thread.decisions.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+
+        ${previewHtml}
+
+        <div class="gq-reading-body">
+          ${thread.body.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+        </div>
+
+        ${replyHtml}
+      </div>
+    `;
+  }
+
+  function renderTriageBarHTML() {
+    const detent = SNOOZE_DETENTS[state.snoozeStep];
+    const target = getActiveTargetThread();
+    const disabledAttr = target ? '' : ' disabled';
+
+    return `
+      <div class="gq-triage-wrap">
+        <div class="gq-triage-bar" role="toolbar" aria-label="Mechanical triage controls">
+          <button type="button" class="gq-triage-btn" data-gq-action="archive" data-active="${state.lastAction === 'archive'}"${disabledAttr}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="21 8 21 21 3 21 3 8"></polyline>
+              <rect x="1" y="3" width="22" height="5"></rect>
+              <line x1="10" y1="12" x2="14" y2="12"></line>
+            </svg>
+            <span>Archive</span>
+            <span class="gq-kbd" aria-hidden="true">E</span>
+          </button>
+
+          <button type="button" class="gq-triage-btn" data-gq-action="snooze" data-active="${state.lastAction === 'snooze'}"${disabledAttr}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15 14"></polyline>
+            </svg>
+            <span>Snooze</span>
+            <span class="gq-kbd">${escapeHtml(detent.short)}</span>
+          </button>
+
+          <span class="gq-triage-sep" aria-hidden="true"></span>
+
+          <div class="gq-dial-module">
+            <button
+              type="button"
+              class="gq-dial-btn"
+              data-gq-action="cycle-dial"
+              aria-label="Rotary snooze dial: ${escapeHtml(detent.full)}. Click, drag, or use arrow keys to switch detent."
+            >
+              <svg class="gq-dial-ticks" viewBox="0 0 54 54" aria-hidden="true">
+                <line class="${state.snoozeStep === 0 ? 'gq-dial-tick--active' : ''}" x1="11" y1="9" x2="14" y2="12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></line>
+                <line class="${state.snoozeStep === 1 ? 'gq-dial-tick--active' : ''}" x1="27" y1="2" x2="27" y2="6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></line>
+                <line class="${state.snoozeStep === 2 ? 'gq-dial-tick--active' : ''}" x1="43" y1="9" x2="40" y2="12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></line>
+              </svg>
+              <span class="gq-dial-knob" aria-hidden="true">
+                <span class="gq-dial-needle"></span>
+              </span>
+            </button>
+            <div class="gq-dial-readout" aria-hidden="true">
+              <span class="gq-dial-label">Snooze Dial</span>
+              <span class="gq-dial-value">${escapeHtml(detent.short)}</span>
+            </div>
+          </div>
+
+          <span class="gq-triage-sep" aria-hidden="true"></span>
+
+          <button type="button" class="gq-triage-btn" data-gq-action="keep" data-active="${target && target.kept ? 'true' : 'false'}"${disabledAttr}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>${target && target.kept ? 'Kept' : 'Keep'}</span>
+            <span class="gq-kbd" aria-hidden="true">K</span>
+          </button>
+
+          <button type="button" class="gq-triage-btn gq-triage-btn--primary" data-gq-action="reply" data-active="${state.replyOpen ? 'true' : 'false'}"${disabledAttr}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 14 4 9 9 4"></polyline>
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+            </svg>
+            <span>Reply</span>
+            <span class="gq-kbd" aria-hidden="true">R</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSurfaceHTML(surfaceKey) {
+    const isLight = surfaceKey === 'light';
+    const chromeLeft = isLight
+      ? `<div class="gq-chrome-left">
+          <div class="gq-traffic-lights" aria-hidden="true">
+            <span class="gq-traffic-dot"></span>
+            <span class="gq-traffic-dot"></span>
+            <span class="gq-traffic-dot"></span>
+          </div>
+          <span class="gq-surface-badge">Warm Google Paper</span>
+        </div>`
+      : `<div class="gq-chrome-left">
+          <div class="gq-traffic-lights" aria-hidden="true">
+            <span class="gq-traffic-dot"></span>
+            <span class="gq-traffic-dot"></span>
+            <span class="gq-traffic-dot"></span>
+          </div>
+        </div>`;
+
+    const chromeRight = isLight
+      ? '<div class="gq-chrome-meta"></div>'
+      : '<div class="gq-chrome-meta"><span class="gq-surface-badge">Swiss Tactile Dark</span></div>';
+
+    const openThread = state.openThreadId ? getThreadById(state.openThreadId) : null;
+    const bodyHtml = openThread ? renderReadingHTML(openThread, surfaceKey) : renderInboxHTML();
+
+    return `
+      <div class="gq-browser-chrome">
+        ${chromeLeft}
+        <div class="gq-url-pill" aria-hidden="true">mail.google.com/quiet</div>
+        ${chromeRight}
+      </div>
+
+      <div class="gq-app-bar">
+        <div class="gq-brand">
+          <span class="gq-brand-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
+              <path d="M4 7l8 6 8-6"></path>
+            </svg>
+          </span>
+          <span class="gq-brand-name">Gmail <span class="gq-brand-edition">Quiet</span></span>
+        </div>
+
+        <div class="gq-detent-switch" role="group" aria-label="Inbox filter mode">
+          <span class="gq-detent-thumb" aria-hidden="true"></span>
+          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="focus" aria-pressed="${state.filter === 'focus'}">Focus</button>
+          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="all" aria-pressed="${state.filter === 'all'}">All</button>
+          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="waiting" aria-pressed="${state.filter === 'waiting'}">Waiting</button>
+        </div>
+
+        <div class="gq-app-bar-right" aria-hidden="true">
+          <span class="gq-search-pill">⌘K &nbsp;Search mail</span>
+          <span class="gq-avatar">TC</span>
+        </div>
+      </div>
+
+      <div class="gq-inbox-canvas">
+        ${bodyHtml}
+        ${renderTriageBarHTML()}
+      </div>
+    `;
+  }
+
+  function getInteractiveSurface() {
+    return mobileMq.matches && state.mobileTheme === 'light' ? lightSurface : darkSurface;
+  }
+
+  function renderSurfaces(focusSelector) {
+    frame.dataset.filter = state.filter;
+    frame.dataset.snoozeStep = String(state.snoozeStep);
+    frame.dataset.screen = state.openThreadId ? 'thread' : 'inbox';
+
+    darkSurface.innerHTML = renderSurfaceHTML('dark');
+    lightSurface.innerHTML = renderSurfaceHTML('light');
+
+    syncSurfaceInteractivity();
+    syncGlobalResetVisibility();
+
+    if (focusSelector) {
+      const target = getInteractiveSurface().querySelector(focusSelector);
+      if (target) target.focus();
+    }
+  }
+
+  // ── Core State Actions ──
+  function setFilter(nextFilter) {
+    if (!FILTER_HEADINGS[nextFilter]) return;
+    state.filter = nextFilter;
+    state.openThreadId = null;
+    state.selectedFile = null;
+    state.replyOpen = false;
+    state.replyDraft = '';
+    state.statusMessage = '';
+    state.lastAction = null;
+    const visible = getVisibleThreads();
+    if (visible.length > 0 && !visible.some((t) => t.id === state.selectedThreadId)) {
+      state.selectedThreadId = visible[0].id;
+    }
+    renderSurfaces(`[data-filter-opt="${nextFilter}"]`);
+    announce(`Filter set to ${FILTER_HEADINGS[nextFilter]}`);
+  }
+
+  function openThread(threadId, fileName) {
+    const thread = getThreadById(threadId);
+    if (!thread) return;
+    state.openThreadId = thread.id;
+    state.selectedThreadId = thread.id;
+    state.selectedFile = fileName ? { threadId: thread.id, name: fileName } : null;
+    state.replyOpen = false;
+    state.replyDraft = '';
+    state.statusMessage = fileName ? `Pinned file · ${fileName}` : 'Reading view';
+    state.lastAction = null;
+    renderSurfaces('[data-gq-action="back"]');
+    announce(`Opened thread ${thread.subject} from ${thread.sender}`);
+  }
+
+  function closeThread() {
+    const prevId = state.openThreadId;
+    state.openThreadId = null;
+    state.selectedFile = null;
+    state.replyOpen = false;
+    state.replyDraft = '';
+    state.statusMessage = '';
+    renderSurfaces(prevId ? `[data-gq-action="open-thread"][data-thread-id="${prevId}"]` : null);
+    announce('Returned to inbox');
+  }
+
+  function toggleFile(threadId, fileName) {
+    const isSame =
+      state.selectedFile &&
+      state.selectedFile.threadId === threadId &&
+      state.selectedFile.name === fileName;
+    state.selectedFile = isSame ? null : { threadId, name: fileName };
+    if (state.selectedFile) {
+      state.replyOpen = false;
+    }
+    state.statusMessage = state.selectedFile ? `Previewing · ${fileName}` : 'Reading view';
+    renderSurfaces(`[data-gq-action="toggle-file"][data-file-name="${fileName}"]`);
+    announce(state.selectedFile ? `Showing details for ${fileName}` : `Closed preview for ${fileName}`);
+  }
+
+  function triageThread(kind) {
+    const target = getActiveTargetThread();
+    if (!target) return;
+
+    const prevId = target.id;
+    if (kind === 'archive' || kind === 'snooze') {
+      const detent = SNOOZE_DETENTS[state.snoozeStep];
+      state.history.push({
+        threadId: target.id,
+        prevStatus: target.status,
+        prevKept: target.kept,
+        prevSnoozedUntil: target.snoozedUntil,
+        actionLabel: kind === 'archive' ? 'Archived' : 'Snoozed',
+      });
+      target.status = kind === 'archive' ? 'archived' : 'snoozed';
+      target.snoozedUntil = kind === 'snooze' ? detent.full : null;
+      state.openThreadId = null;
+      state.selectedFile = null;
+      state.replyOpen = false;
+      state.replyDraft = '';
+      state.lastAction = kind;
+      state.statusMessage =
+        kind === 'archive'
+          ? `Archived · ${target.sender}`
+          : `Snoozed until ${detent.full} · ${target.sender}`;
+
+      const remaining = getVisibleThreads();
+      state.selectedThreadId = remaining[0] ? remaining[0].id : null;
+      renderSurfaces(remaining.length === 0 ? '[data-gq-action="undo"]' : null);
+      announce(state.statusMessage);
+      return;
+    }
+
+    if (kind === 'keep') {
+      state.history.push({
+        threadId: target.id,
+        prevStatus: target.status,
+        prevKept: target.kept,
+        prevSnoozedUntil: target.snoozedUntil,
+        actionLabel: target.kept ? 'Unkept' : 'Kept',
+      });
+      target.kept = !target.kept;
+      state.lastAction = 'keep';
+      state.statusMessage = target.kept
+        ? `Kept in Focus · ${target.sender}`
+        : `Removed Keep mark · ${target.sender}`;
+      renderSurfaces();
+      announce(state.statusMessage);
+      return;
+    }
+
+    if (kind === 'reply') {
+      state.openThreadId = prevId;
+      state.selectedThreadId = prevId;
+      state.selectedFile = null;
+      state.replyOpen = true;
+      state.lastAction = 'reply';
+      state.statusMessage = `Quick reply · ${target.sender}`;
+      renderSurfaces('[data-gq-reply-input]');
+      announce(`Replying to ${target.sender}`);
+    }
+  }
+
+  function submitReply() {
+    const thread = state.openThreadId ? getThreadById(state.openThreadId) : null;
+    if (!thread) return;
+    const text = state.replyDraft.trim();
+    if (!text) {
+      announce('Type a short reply before sending');
+      return;
+    }
+    thread.replied = true;
+    state.replyOpen = false;
+    state.replyDraft = '';
+    state.lastAction = null;
+    state.statusMessage = `Reply sent to ${thread.sender}`;
+    renderSurfaces('[data-gq-action="back"]');
+    announce(`Reply sent to ${thread.sender}`);
+  }
+
+  function undoLast() {
+    const entry = state.history.pop();
+    if (!entry) return;
+    const thread = getThreadById(entry.threadId);
+    if (!thread) return;
+    thread.status = entry.prevStatus;
+    thread.kept = entry.prevKept;
+    thread.snoozedUntil = entry.prevSnoozedUntil;
+    state.selectedThreadId = thread.id;
+    state.statusMessage = `Undid ${entry.actionLabel.toLowerCase()} · ${thread.sender}`;
+    state.lastAction = null;
+    renderSurfaces(`[data-gq-action="open-thread"][data-thread-id="${thread.id}"]`);
+    announce(state.statusMessage);
+  }
+
+  function resetDemo() {
+    state.threads = cloneThreads();
+    state.history = [];
+    state.filter = 'focus';
+    state.openThreadId = null;
+    state.selectedThreadId = 'elena-roadmap';
+    state.selectedFile = null;
+    state.replyOpen = false;
+    state.replyDraft = '';
+    state.snoozeStep = 0;
+    state.lastAction = null;
+    state.statusMessage = '';
+    renderSurfaces();
+    announce('Demo reset to default Focus inbox');
+  }
+
+  function setSnoozeStep(nextStep, focusDial) {
+    state.snoozeStep = ((nextStep % SNOOZE_DETENTS.length) + SNOOZE_DETENTS.length) % SNOOZE_DETENTS.length;
+    const detent = SNOOZE_DETENTS[state.snoozeStep];
+    state.statusMessage = `Snooze dial · ${detent.full}`;
+    renderSurfaces(focusDial ? '[data-gq-action="cycle-dial"]' : null);
+    announce(`Snooze dial set to ${detent.full}`);
+  }
+
+  // ── 1. Top-Right Before / After Toggle ──
+  modeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetView = btn.dataset.viewTarget;
+      if (!targetView || state.view === targetView) return;
+      state.view = targetView;
+      section.dataset.view = targetView;
+      modeButtons.forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.viewTarget === targetView));
+      });
+      announce(
+        targetView === 'after'
+          ? 'Showing After: Quiet Surface split view'
+          : 'Showing Before: Legacy Gmail crowded inbox layout'
+      );
+    });
+  });
+
+  // ── 2. Mobile Theme Toggle Pill (< 768px) ──
+  mobileThemeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const theme = btn.dataset.themeTarget;
+      if (!theme) return;
+      state.mobileTheme = theme;
+      frame.dataset.mobileTheme = theme;
+      mobileThemeButtons.forEach((b) => {
+        b.setAttribute('aria-pressed', String(b.dataset.themeTarget === theme));
+      });
+      syncSurfaceInteractivity();
+      announce(theme === 'light' ? 'Switched to Warm Paper light mode' : 'Switched to Tactile Dark mode');
+    });
+  });
+
+  // ── 3. Draggable Vertical Split Divider ──
+  if (dividerHandle) {
+    let dragging = false;
+
+    function updateFromClientX(clientX) {
+      const rect = frame.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      setSplit(((clientX - rect.left) / rect.width) * 100);
+    }
+
+    dividerHandle.addEventListener('pointerdown', (e) => {
+      if (mobileMq.matches || state.view !== 'after') return;
+      dragging = true;
+      frame.classList.add('is-dragging');
+      dividerHandle.setPointerCapture(e.pointerId);
+      updateFromClientX(e.clientX);
+      e.preventDefault();
+    });
+
+    dividerHandle.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      updateFromClientX(e.clientX);
+    });
+
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      frame.classList.remove('is-dragging');
+      if (dividerHandle.hasPointerCapture && dividerHandle.hasPointerCapture(e.pointerId)) {
+        dividerHandle.releasePointerCapture(e.pointerId);
+      }
+    }
+
+    dividerHandle.addEventListener('pointerup', endDrag);
+    dividerHandle.addEventListener('pointercancel', endDrag);
+
+    dividerHandle.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 1 : 5;
+      if (e.key === 'ArrowLeft') {
+        setSplit(state.splitPct - step);
+        e.preventDefault();
+      } else if (e.key === 'ArrowRight') {
+        setSplit(state.splitPct + step);
+        e.preventDefault();
+      } else if (e.key === 'Home') {
+        setSplit(MIN_SPLIT);
+        e.preventDefault();
+      } else if (e.key === 'End') {
+        setSplit(MAX_SPLIT);
+        e.preventDefault();
+      }
+    });
+  }
+
+  // ── 4. Delegated Click / Drag / Submit Handlers inside Split Surfaces ──
+  let dialDrag = null;
+
+  afterStage.addEventListener('pointerdown', (e) => {
+    const dialBtn = e.target.closest('[data-gq-action="cycle-dial"]');
+    if (!dialBtn) return;
+    dialDrag = { startX: e.clientX, startStep: state.snoozeStep, moved: false };
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!dialDrag) return;
+    const dx = e.clientX - dialDrag.startX;
+    if (Math.abs(dx) > 12) {
+      dialDrag.moved = true;
+      const offset = Math.round(dx / 28);
+      const clamped = Math.max(0, Math.min(SNOOZE_DETENTS.length - 1, dialDrag.startStep + offset));
+      if (clamped !== state.snoozeStep) {
+        setSnoozeStep(clamped, false);
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    if (!dialDrag) return;
+    const wasMoved = dialDrag.moved;
+    dialDrag = null;
+    if (wasMoved) {
+      afterStage.dataset.skipNextDialClick = 'true';
+    }
+  });
+
+  afterStage.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-gq-action]');
+    if (!btn) return;
+    const action = btn.dataset.gqAction;
+
+    if (action === 'filter') {
+      setFilter(btn.dataset.filterOpt);
+    } else if (action === 'open-thread') {
+      openThread(btn.dataset.threadId, null);
+    } else if (action === 'open-file') {
+      openThread(btn.dataset.threadId, btn.dataset.fileName);
+    } else if (action === 'toggle-file') {
+      toggleFile(btn.dataset.threadId, btn.dataset.fileName);
+    } else if (action === 'back') {
+      closeThread();
+    } else if (action === 'archive' || action === 'snooze' || action === 'keep' || action === 'reply') {
+      triageThread(action);
+    } else if (action === 'cycle-dial') {
+      if (afterStage.dataset.skipNextDialClick === 'true') {
+        delete afterStage.dataset.skipNextDialClick;
+        return;
+      }
+      setSnoozeStep(state.snoozeStep + 1, true);
+    } else if (action === 'cancel-reply') {
+      state.replyOpen = false;
+      state.replyDraft = '';
+      state.statusMessage = 'Reading view';
+      renderSurfaces('[data-gq-action="reply"]');
+    } else if (action === 'undo') {
+      undoLast();
+    } else if (action === 'reset') {
+      resetDemo();
+    }
+  });
+
+  // Mirror quick-reply input directly onto the twin surface without re-rendering
+  afterStage.addEventListener('input', (e) => {
+    if (!e.target.matches('[data-gq-reply-input]')) return;
+    state.replyDraft = e.target.value;
+    afterStage.querySelectorAll('[data-gq-reply-input]').forEach((input) => {
+      if (input !== e.target) input.value = state.replyDraft;
+    });
+  });
+
+  afterStage.addEventListener('submit', (e) => {
+    if (!e.target.matches('[data-gq-reply-form]')) return;
+    e.preventDefault();
+    submitReply();
+  });
+
+  afterStage.addEventListener('keydown', (e) => {
+    if (e.target.closest('[data-gq-action="cycle-dial"]')) {
+      if (e.key === 'ArrowLeft') {
+        setSnoozeStep(state.snoozeStep - 1, true);
+        e.preventDefault();
+      } else if (e.key === 'ArrowRight') {
+        setSnoozeStep(state.snoozeStep + 1, true);
+        e.preventDefault();
+      }
+    }
+  });
+
+  if (globalResetBtn) {
+    globalResetBtn.addEventListener('click', resetDemo);
+  }
+
+  // ── 5. Keyboard Shortcuts (E / S / K / R / Esc) ──
+  window.addEventListener('keydown', (e) => {
+    if (state.view !== 'after') return;
+    const tag = (e.target && e.target.tagName) || '';
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || e.target.isContentEditable;
+
+    if (e.key === 'Escape') {
+      if (state.replyOpen) {
+        state.replyOpen = false;
+        state.replyDraft = '';
+        state.statusMessage = 'Reading view';
+        renderSurfaces('[data-gq-action="reply"]');
+        e.preventDefault();
+      } else if (state.openThreadId) {
+        closeThread();
+        e.preventDefault();
+      }
+      return;
+    }
+
+    if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+
+    const key = e.key.toLowerCase();
+    if (key === 'e') {
+      triageThread('archive');
+      e.preventDefault();
+    } else if (key === 's') {
+      triageThread('snooze');
+      e.preventDefault();
+    } else if (key === 'k') {
+      triageThread('keep');
+      e.preventDefault();
+    } else if (key === 'r') {
+      triageThread('reply');
+      e.preventDefault();
+    }
+  });
+
+  // ── Viewport Sync & Initial Render ──
+  if (mobileMq.addEventListener) {
+    mobileMq.addEventListener('change', syncSurfaceInteractivity);
+  } else if (mobileMq.addListener) {
+    mobileMq.addListener(syncSurfaceInteractivity);
+  }
+
+  setSplit(50);
+  renderSurfaces();
+})();
