@@ -28,6 +28,69 @@
     waiting: 'Waiting — Awaiting Reply',
   };
 
+  if (document.fonts && document.fonts.load) {
+    const checkMaterialSymbols = () => {
+      const hasLoadedFace = Array.from(document.fonts).some(
+        (face) =>
+          face.family.replace(/['"]/g, '') === 'Material Symbols Rounded' &&
+          face.status === 'loaded'
+      );
+      if (hasLoadedFace) {
+        document.documentElement.classList.add('has-material-symbols');
+      }
+    };
+    document.fonts.load('400 20px "Material Symbols Rounded"').then(checkMaterialSymbols).catch(() => {});
+    document.fonts.ready.then(checkMaterialSymbols).catch(() => {});
+    if (document.fonts.addEventListener) {
+      document.fonts.addEventListener('loadingdone', checkMaterialSymbols);
+    }
+  }
+
+  const M3_ICON_SVGS = {
+    inbox:
+      '<path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M3 13h5l2 3h4l2-3h5"/>',
+    star:
+      '<polygon points="12 3 14.9 8.8 21.3 9.7 16.6 14.2 17.7 20.6 12 17.6 6.3 20.6 7.4 14.2 2.7 9.7 9.1 8.8 12 3"/>',
+    send:
+      '<path d="M21 3 14.2 21l-3.6-7.6L3 9.8 21 3Z"/><line x1="21" y1="3" x2="10.6" y2="13.4"/>',
+    draft:
+      '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><polyline points="14 3 14 8 19 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/>',
+    chat_bubble:
+      '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2Z"/>',
+    groups:
+      '<circle cx="9" cy="8" r="3"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9.5" r="2.2"/><path d="M17.2 14.5a4.5 4.5 0 0 1 3.8 4.5"/>',
+    videocam:
+      '<rect x="3" y="6" width="13" height="12" rx="2.5"/><polygon points="16 10 21 7 21 17 16 14"/>',
+    search:
+      '<circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/>',
+    tune:
+      '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="11" cy="17" r="2"/>',
+    archive:
+      '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><line x1="10" y1="13" x2="14" y2="13"/>',
+    schedule:
+      '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',
+    bookmark:
+      '<path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17l-6-4-6 4Z"/>',
+    reply:
+      '<polyline points="9 14 4 9 9 4"/><path d="M20 20v-6a5 5 0 0 0-5-5H4"/>',
+    arrow_back:
+      '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="11 18 5 12 11 6"/>',
+    check:
+      '<polyline points="20 6 9 17 4 12"/>',
+  };
+
+  function renderM3Icon(name, filled) {
+    let svgInner = M3_ICON_SVGS[name] || '';
+    let fillAttr = filled ? 'currentColor' : 'none';
+    if (name === 'inbox' && filled) {
+      svgInner =
+        '<path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M3 13h5l2 3h4l2-3h5v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="currentColor" stroke="none"/>';
+      fillAttr = 'none';
+    }
+    const cls = filled ? 'gq-m3-icon gq-m3-icon--filled' : 'gq-m3-icon';
+    return `<span class="${cls}" aria-hidden="true"><span class="material-symbols-rounded">${name}</span><svg class="gq-m3-svg" width="18" height="18" viewBox="0 0 24 24" fill="${fillAttr}" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${svgInner}</svg></span>`;
+  }
+
   const SNOOZE_DETENTS = [
     { short: '4 PM', full: 'Today 4:00 PM' },
     { short: 'Tom. 9 AM', full: 'Tomorrow 9:00 AM' },
@@ -280,8 +343,6 @@
   function renderInboxHTML() {
     const visible = getVisibleThreads();
     const activeTarget = getActiveTargetThread();
-    const heading = FILTER_HEADINGS[state.filter] || 'Priority — Focus';
-    const statusText = state.statusMessage || computeDefaultStatus();
 
     if (visible.length === 0) {
       const titleMap = {
@@ -296,16 +357,8 @@
       };
       return `
         <div class="gq-stage-main">
-          <div class="gq-stream-meta">
-            <span>${escapeHtml(heading)}</span>
-            <span class="gq-stream-status">${escapeHtml(statusText)}</span>
-          </div>
           <div class="gq-zero-state">
-            <span class="gq-zero-mark" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-            </span>
+            <span class="gq-zero-mark" aria-hidden="true">${renderM3Icon('check')}</span>
             <h3 class="gq-zero-title">${escapeHtml(titleMap[state.filter] || 'Inbox quiet')}</h3>
             <p class="gq-zero-desc">${escapeHtml(descMap[state.filter] || 'Everything is calm.')}</p>
             <div class="gq-zero-actions">
@@ -396,17 +449,12 @@
 
     return `
       <div class="gq-stage-main">
-        <div class="gq-stream-meta">
-          <span>${escapeHtml(heading)}</span>
-          <span class="gq-stream-status">${escapeHtml(statusText)}</span>
-        </div>
         <ul class="gq-mail-list" role="list">${rowsHtml}</ul>
       </div>
     `;
   }
 
   function renderReadingHTML(thread, surfaceKey) {
-    const statusText = state.statusMessage || 'Reading view';
     const replyFieldId = `gq-reply-field-${surfaceKey}-${thread.id}`;
     const activeFileObj =
       state.selectedFile && state.selectedFile.threadId === thread.id
@@ -463,14 +511,6 @@
 
     return `
       <div class="gq-stage-main gq-reading-view">
-        <div class="gq-reading-topbar">
-          <button type="button" class="gq-back-btn" data-gq-action="back">
-            <span aria-hidden="true">←</span>
-            <span>Inbox</span>
-          </button>
-          <span class="gq-stream-status">${escapeHtml(statusText)}</span>
-        </div>
-
         <div class="gq-reading-head">
           <div>
             <h3 class="gq-reading-title">${escapeHtml(thread.subject)}</h3>
@@ -508,6 +548,65 @@
     `;
   }
 
+  function renderNavRailHTML() {
+    return `
+      <nav class="gq-m3-rail" aria-label="Gmail navigation">
+        <button type="button" class="gq-rail-item gq-rail-item--active" data-gq-action="rail-inbox" aria-current="page">
+          <span class="gq-rail-indicator">${renderM3Icon('inbox', true)}</span>
+          <span class="gq-rail-label">Inbox</span>
+        </button>
+        <span class="gq-rail-item" aria-hidden="true">
+          <span class="gq-rail-indicator">${renderM3Icon('star')}</span>
+          <span class="gq-rail-label">Starred</span>
+        </span>
+        <span class="gq-rail-item" aria-hidden="true">
+          <span class="gq-rail-indicator">${renderM3Icon('send')}</span>
+          <span class="gq-rail-label">Sent</span>
+        </span>
+        <span class="gq-rail-item" aria-hidden="true">
+          <span class="gq-rail-indicator">${renderM3Icon('draft')}</span>
+          <span class="gq-rail-label">Drafts</span>
+        </span>
+        <span class="gq-rail-divider" aria-hidden="true"></span>
+        <span class="gq-rail-item" aria-hidden="true">
+          <span class="gq-rail-indicator">${renderM3Icon('chat_bubble')}</span>
+          <span class="gq-rail-label">Chat</span>
+        </span>
+        <span class="gq-rail-item" aria-hidden="true">
+          <span class="gq-rail-indicator">${renderM3Icon('groups')}</span>
+          <span class="gq-rail-label">Spaces</span>
+        </span>
+        <span class="gq-rail-item" aria-hidden="true">
+          <span class="gq-rail-indicator">${renderM3Icon('videocam')}</span>
+          <span class="gq-rail-label">Meet</span>
+        </span>
+      </nav>
+    `;
+  }
+
+  function renderCanvasTopbarHTML(openThread) {
+    const heading = FILTER_HEADINGS[state.filter] || 'Priority — Focus';
+    const statusText = openThread ? state.statusMessage || 'Reading view' : state.statusMessage || computeDefaultStatus();
+    const leftHtml = openThread
+      ? `<button type="button" class="gq-back-btn" data-gq-action="back">${renderM3Icon('arrow_back')}<span>Inbox</span></button>`
+      : `<span class="gq-stream-heading">${escapeHtml(heading)}</span>`;
+
+    return `
+      <div class="gq-canvas-topbar">
+        <div class="gq-canvas-left">${leftHtml}</div>
+
+        <div class="gq-detent-switch" role="group" aria-label="Inbox filter mode">
+          <span class="gq-detent-thumb" aria-hidden="true"></span>
+          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="focus" aria-pressed="${state.filter === 'focus'}">Focus</button>
+          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="all" aria-pressed="${state.filter === 'all'}">All</button>
+          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="waiting" aria-pressed="${state.filter === 'waiting'}">Waiting</button>
+        </div>
+
+        <span class="gq-stream-status">${escapeHtml(statusText)}</span>
+      </div>
+    `;
+  }
+
   function renderTriageBarHTML() {
     const detent = SNOOZE_DETENTS[state.snoozeStep];
     const target = getActiveTargetThread();
@@ -515,22 +614,15 @@
 
     return `
       <div class="gq-triage-wrap">
-        <div class="gq-triage-bar" role="toolbar" aria-label="Mechanical triage controls">
+        <div class="gq-triage-bar" role="toolbar" aria-label="Tactile triage toolbar">
           <button type="button" class="gq-triage-btn" data-gq-action="archive" data-active="${state.lastAction === 'archive'}"${disabledAttr}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="21 8 21 21 3 21 3 8"></polyline>
-              <rect x="1" y="3" width="22" height="5"></rect>
-              <line x1="10" y1="12" x2="14" y2="12"></line>
-            </svg>
+            ${renderM3Icon('archive')}
             <span>Archive</span>
             <span class="gq-kbd" aria-hidden="true">E</span>
           </button>
 
           <button type="button" class="gq-triage-btn" data-gq-action="snooze" data-active="${state.lastAction === 'snooze'}"${disabledAttr}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9"></circle>
-              <polyline points="12 7 12 12 15 14"></polyline>
-            </svg>
+            ${renderM3Icon('schedule')}
             <span>Snooze</span>
             <span class="gq-kbd">${escapeHtml(detent.short)}</span>
           </button>
@@ -562,18 +654,13 @@
           <span class="gq-triage-sep" aria-hidden="true"></span>
 
           <button type="button" class="gq-triage-btn" data-gq-action="keep" data-active="${target && target.kept ? 'true' : 'false'}"${disabledAttr}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
-            </svg>
+            ${renderM3Icon('bookmark', Boolean(target && target.kept))}
             <span>${target && target.kept ? 'Kept' : 'Keep'}</span>
             <span class="gq-kbd" aria-hidden="true">K</span>
           </button>
 
           <button type="button" class="gq-triage-btn gq-triage-btn--primary" data-gq-action="reply" data-active="${state.replyOpen ? 'true' : 'false'}"${disabledAttr}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="9 14 4 9 9 4"></polyline>
-              <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
-            </svg>
+            ${renderM3Icon('reply')}
             <span>Reply</span>
             <span class="gq-kbd" aria-hidden="true">R</span>
           </button>
@@ -626,22 +713,26 @@
           <span class="gq-brand-name">Gmail <span class="gq-brand-edition">Quiet</span></span>
         </div>
 
-        <div class="gq-detent-switch" role="group" aria-label="Inbox filter mode">
-          <span class="gq-detent-thumb" aria-hidden="true"></span>
-          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="focus" aria-pressed="${state.filter === 'focus'}">Focus</button>
-          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="all" aria-pressed="${state.filter === 'all'}">All</button>
-          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="waiting" aria-pressed="${state.filter === 'waiting'}">Waiting</button>
+        <div class="gq-m3-search" aria-hidden="true">
+          <span class="gq-m3-search-left">
+            ${renderM3Icon('search')}
+            <span class="gq-m3-search-placeholder">Search in mail</span>
+          </span>
+          ${renderM3Icon('tune')}
         </div>
 
         <div class="gq-app-bar-right" aria-hidden="true">
-          <span class="gq-search-pill">⌘K &nbsp;Search mail</span>
           <span class="gq-avatar">TC</span>
         </div>
       </div>
 
-      <div class="gq-inbox-canvas">
-        ${bodyHtml}
-        ${renderTriageBarHTML()}
+      <div class="gq-workspace-shell">
+        ${renderNavRailHTML()}
+        <div class="gq-inbox-canvas">
+          ${renderCanvasTopbarHTML(openThread)}
+          ${bodyHtml}
+          ${renderTriageBarHTML()}
+        </div>
       </div>
     `;
   }
@@ -976,6 +1067,8 @@
       toggleFile(btn.dataset.threadId, btn.dataset.fileName);
     } else if (action === 'back') {
       closeThread();
+    } else if (action === 'rail-inbox') {
+      if (state.openThreadId) closeThread();
     } else if (action === 'archive' || action === 'snooze' || action === 'keep' || action === 'reply') {
       triageThread(action);
     } else if (action === 'cycle-dial') {
