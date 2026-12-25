@@ -39,7 +39,7 @@
       id: 'elena-roadmap',
       sender: 'Elena Rostova',
       role: 'Product Lead',
-      subject: 'Q1 Product Roadmap & Schedule',
+      subject: 'Urgent: Q1 Product Roadmap',
       snippet: 'Updated the schedule and quiet inbox scope after yesterday’s review — ready for sign-off before 3 PM.',
       time: '10:14 AM',
       bucket: 'focus',
@@ -47,28 +47,28 @@
       quiet: false,
       attachments: [
         {
-          name: 'roadmap_v2.pdf',
+          name: 'Roadmap_Q1_v2.pdf',
           kind: 'pdf',
           label: 'PDF',
           size: '2.4 MB',
           meta: 'PDF · 8 pages · Q1 launch schedule',
         },
         {
-          name: 'concept_board.png',
-          kind: 'png',
-          label: 'PNG',
-          size: '4.8 MB',
-          meta: 'PNG · 3200 × 1800 · Quiet surface comps',
+          name: 'Timeline_2026.csv',
+          kind: 'csv',
+          label: 'CSV',
+          size: '640 KB',
+          meta: 'CSV · 14 milestones · Q1–Q4 dates',
         },
       ],
       decisions: [
         'Sign-off deadline: Thu 3:00 PM',
         'Lock Q1 priority inbox & triage scope',
-        'Review concept_board.png before crit',
+        'Review Timeline_2026.csv before crit',
       ],
       body: [
-        'Hi Tomas — I trimmed the Q1 roadmap to focus on calmer scanning and fewer loud labels. Both the updated schedule PDF and the latest light/dark surface board are pinned above.',
-        'If the hierarchy feels right to you, reply before 3 PM Thursday so we can share it with the review team.',
+        'Hi Tomas — I trimmed the Q1 roadmap to focus on calmer scanning and fewer loud labels. Both Roadmap_Q1_v2.pdf and Timeline_2026.csv are pinned above.',
+        'If the schedule and hierarchy feel right to you, reply before 3 PM Thursday so we can share them with the review team.',
       ],
     },
     {
@@ -100,12 +100,12 @@
       ],
     },
     {
-      id: 'stripe-receipt',
-      sender: 'Stripe Billing',
+      id: 'acme-billing',
+      sender: 'Acme Billing',
       role: 'Billing',
-      subject: 'Your receipt from Figma (#4821-904) — Paid $15.00',
-      snippet: 'Receipt for monthly seat renewal paid on December 24.',
-      time: '9:02 AM',
+      subject: 'Invoice #4821-904 for December workspace plan ($15.00)',
+      snippet: 'Receipt for December workspace plan paid on December 24.',
+      time: '9:48 AM',
       bucket: 'receipt',
       urgent: false,
       quiet: true,
@@ -115,7 +115,7 @@
         'Invoice #4821-904',
       ],
       body: [
-        'Thank you for your payment of $15.00 USD to Figma on December 24, 2026.',
+        'Thank you for your payment of $15.00 USD to Acme Billing on December 24, 2026 for your December workspace plan.',
         'No reply is required. Routine receipts stay visually quiet so urgent messages remain easy to spot.',
       ],
     },
@@ -272,7 +272,9 @@
   }
 
   function renderAttachmentIcon(kind) {
-    return kind === 'png' ? 'gq-file-badge--png' : 'gq-file-badge--pdf';
+    if (kind === 'csv') return 'gq-file-badge--csv';
+    if (kind === 'png') return 'gq-file-badge--png';
+    return 'gq-file-badge--pdf';
   }
 
   function renderInboxHTML() {

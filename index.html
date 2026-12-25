@@ -82,8 +82,8 @@
             </div>
           </div>
 
-          <!-- BEFORE: Crowded Legacy Gmail Inbox Comparison -->
-          <div class="gq-before-stage" aria-label="Before: Legacy Gmail crowded inbox layout">
+          <!-- BEFORE: Realistic, Fair Classic Gmail Light Layout -->
+          <div class="gq-before-stage" aria-label="Before: Legacy Gmail classic inbox layout">
             <div class="gq-legacy-chrome">
               <div class="gq-traffic-lights" aria-hidden="true">
                 <span class="gq-traffic-dot"></span>
@@ -91,110 +91,191 @@
                 <span class="gq-traffic-dot"></span>
               </div>
               <div class="gq-legacy-url" aria-hidden="true">mail.google.com/mail/u/0/#inbox</div>
-              <span class="gq-legacy-badge">Equal Weight · High Noise</span>
+              <span class="gq-legacy-badge">Classic Gmail · Light</span>
             </div>
 
             <div class="gq-legacy-topbar" aria-hidden="true">
               <div class="gq-legacy-logo">
                 <span class="gq-legacy-menu">☰</span>
-                <span>Gmail</span>
+                <svg class="gq-legacy-mail-icon" width="20" height="15" viewBox="0 0 20 15" fill="none" aria-hidden="true">
+                  <rect x="0.75" y="0.75" width="18.5" height="13.5" rx="2" fill="#FFFFFF" stroke="#DADCE0" stroke-width="1.2"/>
+                  <path d="M1.6 2L10 8.5L18.4 2" stroke="#D93025" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M1.6 2.6V13.4" stroke="#EA4335" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M18.4 2.6V13.4" stroke="#D93025" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                <span class="gq-legacy-wordmark">Gmail</span>
               </div>
               <div class="gq-legacy-search">
-                <span>Search in mail</span>
-                <span>☰</span>
+                <span class="gq-legacy-search-left">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                  </svg>
+                  <span>Search mail</span>
+                </span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="7" x2="20" y2="7"></line>
+                  <line x1="4" y1="12" x2="20" y2="12"></line>
+                  <line x1="4" y1="17" x2="20" y2="17"></line>
+                  <circle cx="9" cy="7" r="1.6" fill="#EAF1FB"></circle>
+                  <circle cx="15" cy="12" r="1.6" fill="#EAF1FB"></circle>
+                  <circle cx="11" cy="17" r="1.6" fill="#EAF1FB"></circle>
+                </svg>
               </div>
               <div class="gq-legacy-tools">
                 <span class="gq-legacy-tool-dot">?</span>
                 <span class="gq-legacy-tool-dot">⚙</span>
                 <span class="gq-legacy-tool-dot">⋮⋮⋮</span>
-                <span class="gq-legacy-tool-dot">TC</span>
+                <span class="gq-legacy-tool-dot gq-legacy-avatar">TC</span>
               </div>
             </div>
 
             <div class="gq-legacy-body">
               <aside class="gq-legacy-sidebar" aria-hidden="true">
-                <div class="gq-legacy-compose">✎ Compose</div>
-                <div class="gq-legacy-nav-item gq-legacy-nav-item--active"><span>Inbox</span><span>1,428</span></div>
-                <div class="gq-legacy-nav-item"><span>Starred</span><span></span></div>
-                <div class="gq-legacy-nav-item"><span>Snoozed</span><span></span></div>
-                <div class="gq-legacy-nav-item"><span>Sent</span><span></span></div>
-                <div class="gq-legacy-nav-item"><span>Drafts</span><span>19</span></div>
-                <div class="gq-legacy-nav-item"><span>Important</span><span></span></div>
-                <div class="gq-legacy-nav-item"><span>All Mail</span><span></span></div>
-                <div class="gq-legacy-nav-item"><span>Spam</span><span>84</span></div>
-                <div class="gq-legacy-nav-item"><span>Categories</span><span>▾</span></div>
-                <div class="gq-legacy-nav-item"><span>Labels</span><span>+</span></div>
+                <div class="gq-legacy-compose">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"></path>
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+                  </svg>
+                  <span>Compose</span>
+                </div>
+                <div class="gq-legacy-nav-item gq-legacy-nav-item--active">
+                  <span class="gq-legacy-nav-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+                      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
+                    </svg>
+                    <span>Inbox</span>
+                  </span>
+                  <span class="gq-legacy-nav-count">1,428</span>
+                </div>
+                <div class="gq-legacy-nav-item">
+                  <span class="gq-legacy-nav-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                    <span>Starred</span>
+                  </span>
+                </div>
+                <div class="gq-legacy-nav-item">
+                  <span class="gq-legacy-nav-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="9"></circle>
+                      <polyline points="12 7 12 12 15.5 14"></polyline>
+                    </svg>
+                    <span>Snoozed</span>
+                  </span>
+                </div>
+                <div class="gq-legacy-nav-item">
+                  <span class="gq-legacy-nav-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="22" y1="2" x2="11" y2="13"></line>
+                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                    <span>Sent</span>
+                  </span>
+                </div>
               </aside>
 
               <div class="gq-legacy-main">
                 <div class="gq-legacy-toolbar" aria-hidden="true">
                   <span>☐ ▾ &nbsp; ↻ &nbsp; ⋮</span>
-                  <span>1–50 of 1,428 &nbsp; ‹ &nbsp; ›</span>
+                  <span>1–10 of 1,428 &nbsp; ‹ &nbsp; ›</span>
                 </div>
 
                 <div class="gq-legacy-tabs" aria-hidden="true">
-                  <div class="gq-legacy-tab gq-legacy-tab--active">Primary</div>
-                  <div class="gq-legacy-tab">Promotions <span class="gq-legacy-pill gq-legacy-pill--green">50 new</span></div>
-                  <div class="gq-legacy-tab">Social <span class="gq-legacy-pill gq-legacy-pill--blue">28 new</span></div>
-                  <div class="gq-legacy-tab">Updates <span class="gq-legacy-pill gq-legacy-pill--orange">99+ new</span></div>
+                  <div class="gq-legacy-tab gq-legacy-tab--active">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+                      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
+                    </svg>
+                    <span>Primary</span>
+                  </div>
+                  <div class="gq-legacy-tab">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                      <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                    </svg>
+                    <span>Promotions</span>
+                  </div>
+                  <div class="gq-legacy-tab">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span>Social</span>
+                  </div>
                 </div>
 
                 <ul class="gq-legacy-rows" role="list">
-                  <li class="gq-legacy-row gq-legacy-row--unread">
-                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
-                    <span class="gq-legacy-sender">CloudStore Deals</span>
-                    <span class="gq-legacy-text"><span class="gq-legacy-tag gq-legacy-tag--ad">Ad</span>48-Hour Holiday Sale — Save 40% on workspace gear <span class="gq-legacy-snippet">— Don’t miss today’s flash bundle...</span></span>
+                  <li class="gq-legacy-row">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span><span class="gq-legacy-star">☆</span></span>
+                    <span class="gq-legacy-sender">FedEx Delivery</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-subject">Out for delivery: Package #7849-2210</span> <span class="gq-legacy-snippet">— Scheduled to arrive today before 5:00 PM at front desk...</span></span>
                     <span class="gq-legacy-date">10:21 AM</span>
                   </li>
-                  <li class="gq-legacy-row gq-legacy-row--unread">
-                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
-                    <span class="gq-legacy-sender">Stripe Billing</span>
-                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Receipts</span>Your receipt from Figma (#4821-904) <span class="gq-legacy-snippet">— Amount paid: $15.00 USD on Dec 24...</span></span>
-                    <span class="gq-legacy-date">10:19 AM</span>
+                  <li class="gq-legacy-row">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span><span class="gq-legacy-star">☆</span></span>
+                    <span class="gq-legacy-sender">UX Weekly</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-subject">Issue #214: Designing calmer interfaces at scale</span> <span class="gq-legacy-snippet">— Plus 8 case studies on typography, motion, and grid systems...</span></span>
+                    <span class="gq-legacy-date">10:18 AM</span>
                   </li>
-                  <li class="gq-legacy-row gq-legacy-row--unread">
-                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
-                    <span class="gq-legacy-sender">Jira Notifications</span>
-                    <span class="gq-legacy-text"><span class="gq-legacy-tag gq-legacy-tag--alert">AUTO</span>[DS-412] 14 comments added to sprint backlog <span class="gq-legacy-snippet">— Bot moved status to In Progress...</span></span>
-                    <span class="gq-legacy-date">10:16 AM</span>
-                  </li>
-                  <li class="gq-legacy-row gq-legacy-row--unread">
-                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
+                  <li class="gq-legacy-row">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span><span class="gq-legacy-star">☆</span></span>
                     <span class="gq-legacy-sender">Elena Rostova</span>
-                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Work</span>Q1 Product Roadmap &amp; Schedule <span class="gq-legacy-snippet">— Ready for sign-off before Thu 3 PM, 2 files...</span></span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-subject">Urgent: Q1 Product Roadmap</span> <span class="gq-legacy-snippet">— Attached Roadmap_Q1_v2.pdf and Timeline_2026.csv — ready for sign-off before 3 PM...</span></span>
                     <span class="gq-legacy-date">10:14 AM</span>
                   </li>
                   <li class="gq-legacy-row">
-                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
-                    <span class="gq-legacy-sender">Apple Store</span>
-                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Orders</span>Order confirmation W904218 — USB-C Woven Cable <span class="gq-legacy-snippet">— Thank you for your order, shipping soon...</span></span>
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span><span class="gq-legacy-star">☆</span></span>
+                    <span class="gq-legacy-sender">Acme Billing</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-subject">Invoice #4821-904 for December workspace plan</span> <span class="gq-legacy-snippet">— Amount paid: $15.00 USD · Receipt attached for your records...</span></span>
                     <span class="gq-legacy-date">9:48 AM</span>
                   </li>
-                  <li class="gq-legacy-row gq-legacy-row--unread">
-                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
-                    <span class="gq-legacy-sender">Design Weekly</span>
-                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Newsletter</span>Issue #214: 30 tools you missed this week <span class="gq-legacy-snippet">— Sponsored by CloudFlow Enterprise...</span></span>
+                  <li class="gq-legacy-row">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span><span class="gq-legacy-star">☆</span></span>
+                    <span class="gq-legacy-sender">Apple Store</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-subject">Your receipt for order W904218 — USB-C Woven Cable</span> <span class="gq-legacy-snippet">— Thank you for your purchase. Standard delivery arrives Friday...</span></span>
                     <span class="gq-legacy-date">9:15 AM</span>
                   </li>
                   <li class="gq-legacy-row">
-                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
-                    <span class="gq-legacy-sender">LinkedIn Alerts</span>
-                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Social</span>You appeared in 18 searches this week <span class="gq-legacy-snippet">— See who viewed your profile and connect...</span></span>
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span><span class="gq-legacy-star">☆</span></span>
+                    <span class="gq-legacy-sender">Marcus Lin</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-subject">Print Packaging Proofs — Final Bleed Check</span> <span class="gq-legacy-snippet">— Uploaded round-three dieline and waiting on matte paper stock...</span></span>
                     <span class="gq-legacy-date">8:52 AM</span>
                   </li>
-                  <li class="gq-legacy-row gq-legacy-row--unread">
-                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
-                    <span class="gq-legacy-sender">GitHub Actions</span>
-                    <span class="gq-legacy-text"><span class="gq-legacy-tag">CI</span>[portfolio] Build succeeded on branch main <span class="gq-legacy-snippet">— Workflow run #842 completed in 1m 14s...</span></span>
-                    <span class="gq-legacy-date">8:10 AM</span>
+                  <li class="gq-legacy-row">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span><span class="gq-legacy-star">☆</span></span>
+                    <span class="gq-legacy-sender">Google Calendar</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-subject">Reminder: Weekly Design Sync @ 11:00 AM</span> <span class="gq-legacy-snippet">— Video call link and agenda notes attached for attendees...</span></span>
+                    <span class="gq-legacy-date">8:30 AM</span>
                   </li>
                   <li class="gq-legacy-row">
-                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span>☆<span class="gq-legacy-imp">▸</span></span>
-                    <span class="gq-legacy-sender">Google Calendar</span>
-                    <span class="gq-legacy-text"><span class="gq-legacy-tag">Reminder</span>Reminder: Weekly Design Sync @ 11:00 AM <span class="gq-legacy-snippet">— Video call link attached for attendees...</span></span>
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span><span class="gq-legacy-star">☆</span></span>
+                    <span class="gq-legacy-sender">Figma</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-subject">Elena Rostova commented on Quiet Surface Exploration</span> <span class="gq-legacy-snippet">— “Spacing around the bottom bar feels much cleaner now...”</span></span>
                     <span class="gq-legacy-date">Yesterday</span>
                   </li>
+                  <li class="gq-legacy-row">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span><span class="gq-legacy-star">☆</span></span>
+                    <span class="gq-legacy-sender">GitHub</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-subject">[Mail-quiet-tactile] Pull request review requested</span> <span class="gq-legacy-snippet">— Updated layout checks and accessibility notes on branch main...</span></span>
+                    <span class="gq-legacy-date">Yesterday</span>
+                  </li>
+                  <li class="gq-legacy-row">
+                    <span class="gq-legacy-icons" aria-hidden="true"><span class="gq-legacy-box"></span><span class="gq-legacy-star">☆</span></span>
+                    <span class="gq-legacy-sender">Cloud Drive</span>
+                    <span class="gq-legacy-text"><span class="gq-legacy-subject">Monthly storage summary: 4.8 GB of 15 GB used</span> <span class="gq-legacy-snippet">— Review large files and shared folders anytime...</span></span>
+                    <span class="gq-legacy-date">Dec 23</span>
+                  </li>
                 </ul>
+
+                <div class="gq-legacy-footer" aria-hidden="true">
+                  <span>4.8 GB of 15 GB used</span>
+                  <span class="gq-legacy-footer-links">Terms · Privacy · Program Policies</span>
+                </div>
               </div>
             </div>
           </div>
@@ -219,6 +300,33 @@
           </div>
         </div>
 
+        <!-- Compact 3-Callout Visual Craft Breakdown -->
+        <div class="gq-callout-strip" role="region" aria-label="Visual craft breakdown">
+          <article class="gq-callout-item">
+            <div class="gq-callout-head">
+              <span class="gq-callout-pill">01</span>
+              <h2 class="gq-callout-title">Visual Hierarchy</h2>
+            </div>
+            <p class="gq-callout-desc">Separates urgent human threads from automated receipts by giving active work breathing room and receding low-priority rows.</p>
+          </article>
+
+          <article class="gq-callout-item">
+            <div class="gq-callout-head">
+              <span class="gq-callout-pill">02</span>
+              <h2 class="gq-callout-title">Inline File Tray</h2>
+            </div>
+            <p class="gq-callout-desc">Surfaces key attachments (<code class="gq-callout-code">Roadmap_Q1_v2.pdf</code>, <code class="gq-callout-code">Timeline_2026.csv</code>) right on the priority card so you spot files without digging through replies.</p>
+          </article>
+
+          <article class="gq-callout-item">
+            <div class="gq-callout-head">
+              <span class="gq-callout-pill">03</span>
+              <h2 class="gq-callout-title">Tactile Controls</h2>
+            </div>
+            <p class="gq-callout-desc">Replaces flat toolbar clutter with a 3-detent <code class="gq-callout-code">Focus / All / Waiting</code> switch and a physical-feeling bottom triage bar with keyboard cues.</p>
+          </article>
+        </div>
+
         <div id="gq-live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
       </div>
     </section>
@@ -231,26 +339,6 @@
           <blockquote class="gq-insight-quote">
             “Gmail treats a quick receipt and a critical work thread with the exact same visual weight—turning your inbox into a spreadsheet instead of a calm workspace.”
           </blockquote>
-        </div>
-
-        <div class="gq-craft-grid">
-          <article class="gq-craft-card">
-            <p class="gq-craft-num">01</p>
-            <h2 class="gq-craft-title">Calm Priority Surface</h2>
-            <p class="gq-craft-desc">A 3-detent Focus / All / Waiting switch keeps urgent work threads clear at the top with inline files, while receipts step back quietly.</p>
-          </article>
-
-          <article class="gq-craft-card">
-            <p class="gq-craft-num">02</p>
-            <h2 class="gq-craft-title">Clean Thread &amp; File Tray</h2>
-            <p class="gq-craft-desc">Click any email row to open a calm reading view with attached files and key decisions pinned cleanly right above the message.</p>
-          </article>
-
-          <article class="gq-craft-card">
-            <p class="gq-craft-num">03</p>
-            <h2 class="gq-craft-title">Mechanical Triage Bar &amp; Snooze Dial</h2>
-            <p class="gq-craft-desc">Archive, Keep, Reply, or turn the 3-detent Snooze dial to clear active threads into a quiet zero-inbox state with instant Undo.</p>
-          </article>
         </div>
 
         <footer class="gq-footer">
