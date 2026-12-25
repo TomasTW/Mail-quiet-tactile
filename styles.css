@@ -1713,6 +1713,11 @@
     gap: 10px;
   }
 
+  .gq-legacy-filter-icon {
+    display: block;
+    flex-shrink: 0;
+  }
+
   .gq-legacy-tools {
     margin-left: auto;
     display: flex;
@@ -1980,6 +1985,21 @@
 
   .gq-caption-hint {
     color: var(--studio-ink-secondary);
+  }
+
+  .gq-caption-before-note {
+    display: none;
+    margin: 0;
+    color: var(--studio-ink-secondary);
+  }
+
+  .gq-section[data-view="before"] .gq-caption-sides,
+  .gq-section[data-view="before"] .gq-caption-actions {
+    display: none;
+  }
+
+  .gq-section[data-view="before"] .gq-caption-before-note {
+    display: block;
   }
 
   .gq-reset-btn {
