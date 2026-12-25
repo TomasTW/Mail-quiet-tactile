@@ -16,5 +16,5 @@ Gmail often gives a quick receipt and an urgent work thread the exact same visua
 Built the interactive structure and motion with AI in Google Antigravity IDE, then refined the visual hierarchy, surfaces, and final details in Figma.
 
 ## Live Demo
-[Add your GitHub Pages link here once deployed]
+[https://tomastw.github.io/Mail-quiet-tactile/](https://tomastw.github.io/Mail-quiet-tactile/)
 
