@@ -25,16 +25,32 @@
           <div class="gq-header-copy">
             <p class="gq-eyebrow">CONCEPT SPRINT — VISUAL &amp; INTERACTION CRAFT</p>
             <h1 id="gq-headline" class="gq-headline">Gmail Quiet — Tactile Craft Edition</h1>
-            <p class="gq-subtitle">Calm hierarchy and tactile controls for everyday email.</p>
+            <p class="gq-subtitle">Material 3 tonal containment, explainable Focus triage, and tactile email controls.</p>
           </div>
 
-          <div class="gq-mode-toggle" role="group" aria-label="Compare Quiet Surface and Legacy Gmail">
-            <button type="button" class="gq-mode-btn" data-view-target="after" aria-pressed="true">
-              After: Quiet Surface
-            </button>
-            <button type="button" class="gq-mode-btn" data-view-target="before" aria-pressed="false">
-              Before: Legacy Gmail
-            </button>
+          <div class="gq-header-controls">
+            <div class="gq-theme-toggle" role="group" aria-label="Quiet Surface color theme">
+              <button type="button" class="gq-theme-btn" data-surface-target="light" aria-pressed="false" aria-label="Light mode">
+                <span class="gq-swatch gq-swatch--light" aria-hidden="true"></span>
+                Light
+              </button>
+              <button type="button" class="gq-theme-btn" data-surface-target="split" aria-pressed="true" aria-label="Split Light and Dark comparison mode">
+                Split
+              </button>
+              <button type="button" class="gq-theme-btn" data-surface-target="dark" aria-pressed="false" aria-label="Dark mode">
+                <span class="gq-swatch gq-swatch--dark" aria-hidden="true"></span>
+                Dark
+              </button>
+            </div>
+
+            <div class="gq-mode-toggle" role="group" aria-label="Compare Quiet Surface and Legacy Gmail">
+              <button type="button" class="gq-mode-btn" data-view-target="after" aria-pressed="true">
+                After: Quiet Surface
+              </button>
+              <button type="button" class="gq-mode-btn" data-view-target="before" aria-pressed="false">
+                Before: Legacy Gmail
+              </button>
+            </div>
           </div>
         </header>
 
@@ -53,14 +69,14 @@
         </div>
 
         <!-- Hero Centerpiece: 16:9 Rounded Desktop Browser Frame -->
-        <div class="gq-frame" data-filter="focus" data-snooze-step="0" data-mobile-theme="light" data-screen="inbox">
+        <div class="gq-frame" data-filter="focus" data-snooze-step="0" data-surface-mode="split" data-mobile-theme="light" data-screen="inbox">
 
           <!-- AFTER: Pixel-Aligned Interactive Split Stage -->
           <div class="gq-after-stage">
-            <!-- Base interactive layer (Desktop): Swiss Tactile Dark -->
+            <!-- Base interactive layer (Desktop): Material 3 Dark -->
             <div class="gq-surface gq-surface--dark" data-gq-surface="dark"></div>
 
-            <!-- Clipped visual twin (Desktop): Warm Google Paper -->
+            <!-- Clipped visual twin (Desktop): Material 3 Light -->
             <div class="gq-surface gq-surface--light" data-gq-surface="light" aria-hidden="true" inert></div>
 
             <!-- Vertical Draggable Split Divider Handle -->
@@ -70,12 +86,12 @@
                 class="gq-divider-handle"
                 role="slider"
                 tabindex="0"
-                aria-label="Drag to compare Warm Google Paper light mode and Swiss Tactile Dark mode"
+                aria-label="Drag to compare Material 3 Light mode and Material 3 Dark mode"
                 aria-orientation="horizontal"
                 aria-valuemin="8"
                 aria-valuemax="92"
                 aria-valuenow="50"
-                aria-valuetext="50% Warm Google Paper light mode, 50% Swiss Tactile Dark mode"
+                aria-valuetext="50% Material 3 Light mode, 50% Material 3 Dark mode"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="9 18 3 12 9 6"></polyline>
@@ -86,7 +102,7 @@
           </div>
 
           <!-- BEFORE: Realistic, Fair Classic Gmail Light Layout -->
-          <div class="gq-before-stage" aria-label="Before: Legacy Gmail classic inbox layout">
+          <div class="gq-before-stage" aria-label="Before: Legacy Gmail classic inbox layout" inert>
             <div class="gq-legacy-chrome">
               <div class="gq-traffic-lights" aria-hidden="true">
                 <span class="gq-traffic-dot"></span>
@@ -290,15 +306,15 @@
           <div class="gq-caption-sides">
             <span class="gq-caption-chip">
               <span class="gq-swatch gq-swatch--light" aria-hidden="true"></span>
-              Warm Google Paper (#F8F6F1)
+              M3 Light · Warm Paper (#F5F3EE)
             </span>
             <span class="gq-caption-chip">
               <span class="gq-swatch gq-swatch--dark" aria-hidden="true"></span>
-              Swiss Tactile Dark (#18181B)
+              M3 Dark · High Contrast (#141416)
             </span>
           </div>
           <div class="gq-caption-actions">
-            <span class="gq-caption-hint">Drag divider · Click any thread · Keys E / S / K / R / Z</span>
+            <span class="gq-caption-hint">Switch Light / Split / Dark · Click any thread · Keys E / S / K / R / Z</span>
             <button type="button" class="gq-reset-btn" id="gq-global-reset" hidden>Reset demo</button>
           </div>
           <p class="gq-caption-before-note">Classic Gmail view — switch to 'After: Quiet Surface' to drag Light/Dark surfaces and test tactile controls.</p>
@@ -309,25 +325,25 @@
           <article class="gq-callout-item">
             <div class="gq-callout-head">
               <span class="gq-callout-pill">01</span>
-              <h2 class="gq-callout-title">Visual Hierarchy</h2>
+              <h2 class="gq-callout-title">M3 Tonal Containment</h2>
             </div>
-            <p class="gq-callout-desc">Separates urgent human threads from automated receipts by giving active work breathing room and receding low-priority rows.</p>
+            <p class="gq-callout-desc">Replaces flat hairline rows with nested Material 3 surface containers (<code class="gq-callout-code">#F5F3EE</code> Light / <code class="gq-callout-code">#141416</code> Dark) and <code class="gq-callout-code">&gt;= 4.8:1</code> WCAG contrast on receded receipts.</p>
           </article>
 
           <article class="gq-callout-item">
             <div class="gq-callout-head">
               <span class="gq-callout-pill">02</span>
-              <h2 class="gq-callout-title">Inline File Tray</h2>
+              <h2 class="gq-callout-title">Explainable Focus &amp; File Tray</h2>
             </div>
-            <p class="gq-callout-desc">Surfaces key attachments (<code class="gq-callout-code">Roadmap_Q1_v2.pdf</code>, <code class="gq-callout-code">Timeline_2026.csv</code>) right on the priority card so you spot files without digging through replies.</p>
+            <p class="gq-callout-desc">Pairs live <code class="gq-callout-code">Focus / All / Waiting</code> counts with a <code class="gq-callout-code">Why Focus?</code> override and pinned <code class="gq-callout-code">Roadmap_Q1_v2.pdf</code> + <code class="gq-callout-code">Timeline_2026.csv</code> files.</p>
           </article>
 
           <article class="gq-callout-item">
             <div class="gq-callout-head">
               <span class="gq-callout-pill">03</span>
-              <h2 class="gq-callout-title">Tactile Controls</h2>
+              <h2 class="gq-callout-title">Hybrid Snooze &amp; Instant Undo</h2>
             </div>
-            <p class="gq-callout-desc">Replaces flat toolbar clutter with a 3-detent <code class="gq-callout-code">Focus / All / Waiting</code> switch and a physical-feeling bottom triage bar with keyboard cues.</p>
+            <p class="gq-callout-desc">Combines a 3-detent spring Snooze dial with 1-click <code class="gq-callout-code">Later Today / Tomorrow / Next Week</code> chips, instant <code class="gq-callout-code">Undo (Z)</code> snackbar, and reduced-motion support.</p>
           </article>
         </div>
 
