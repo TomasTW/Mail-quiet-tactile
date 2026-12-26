@@ -11,8 +11,8 @@
   }
 
   :root {
-    --md-ref-typeface-brand: "Google Sans", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
-    --md-ref-typeface-plain: "Roboto", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --md-ref-typeface-brand: "Google Sans", "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+    --md-ref-typeface-plain: "Roboto", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
     --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
 
     /* Spring physics approximating stiffness ~420, damping ~28 */
@@ -157,6 +157,17 @@
     border-color: rgba(31, 31, 31, 0.24);
   }
 
+  .gq-studio-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .gq-shell[data-view="after"] .gq-studio-lang-toggle {
+    display: none;
+  }
+
   .gq-mode-toggle {
     display: inline-flex;
     align-items: center;
@@ -202,6 +213,7 @@
     .gq-footer-link,
     .gq-search-input,
     .gq-search-tune,
+    .gq-lang-btn,
     .gq-sunmoon-btn,
     .gq-icon-circle-btn,
     .gq-nav-btn,
@@ -441,7 +453,7 @@
     height: 66px;
     padding: 0 22px;
     display: grid;
-    grid-template-columns: 196px minmax(0, 1fr) 196px;
+    grid-template-columns: 196px minmax(0, 1fr) auto;
     align-items: center;
     gap: 16px;
     background: var(--md-sys-color-surface-container-low);
@@ -540,6 +552,65 @@
     position: relative;
   }
 
+  .gq-lang-toggle {
+    display: inline-flex;
+    align-items: center;
+    height: 36px;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 9999px;
+    background: var(--md-sys-color-surface-container-high, #FFFFFF);
+    border: 1px solid var(--md-sys-color-outline-variant, var(--studio-border));
+    flex-shrink: 0;
+  }
+
+  .gq-studio-lang-toggle {
+    background: rgba(31, 31, 31, 0.06);
+    border: 1px solid var(--studio-border);
+    height: 38px;
+  }
+
+  .gq-lang-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant, var(--studio-ink-muted));
+    font-family: var(--md-ref-typeface-brand);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1;
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .gq-lang-btn:hover:not([aria-pressed="true"]) {
+    color: var(--md-sys-color-on-surface, var(--studio-ink));
+  }
+
+  .gq-lang-btn[aria-pressed="true"] {
+    background: var(--md-sys-color-secondary-container, #FFFFFF);
+    color: var(--md-sys-color-primary-text, #1F1F1F);
+  }
+
+  .gq-studio-lang-toggle .gq-lang-btn {
+    height: 30px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+
+  .gq-studio-lang-toggle .gq-lang-btn[aria-pressed="true"] {
+    background: #FFFFFF;
+    color: #1F1F1F;
+    box-shadow: 0 1px 4px rgba(28, 25, 21, 0.12);
+  }
+
   .gq-sunmoon-toggle {
     display: inline-flex;
     align-items: center;
@@ -549,6 +620,7 @@
     border-radius: 9999px;
     background: var(--md-sys-color-surface-container-high);
     border: 1px solid var(--md-sys-color-outline-variant);
+    flex-shrink: 0;
   }
 
   .gq-sunmoon-btn {
@@ -1919,7 +1991,7 @@
     color: #202124;
     display: flex;
     flex-direction: column;
-    font-family: Arial, Helvetica, sans-serif;
+    font-family: Arial, Helvetica, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
     min-height: 620px;
   }
 
@@ -2309,6 +2381,7 @@
     .gq-qa-btn,
     .gq-dock-icon-btn,
     .gq-snooze-chip,
+    .gq-lang-btn,
     .gq-sunmoon-btn,
     .gq-m3-icon .material-symbols-rounded {
       transition: none !important;
@@ -2360,6 +2433,13 @@
       gap: 10px;
     }
 
+    .gq-studio-controls {
+      flex-wrap: wrap;
+      width: 100%;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
     .gq-mode-toggle {
       width: 100%;
     }
@@ -2377,20 +2457,57 @@
 
     .gq-topbar {
       height: auto;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-      padding: 10px 12px;
+      grid-template-columns: auto 1fr;
+      gap: 10px 8px;
+      padding: 10px 10px;
     }
 
     .gq-brand {
       grid-row: 1;
       grid-column: 1;
+      gap: 7px;
+    }
+
+    .gq-brand-logo {
+      width: 24px;
+      height: 19px;
     }
 
     .gq-topbar-actions {
       grid-row: 1;
       grid-column: 2;
       gap: 4px;
+    }
+
+    .gq-lang-toggle {
+      height: 32px;
+      padding: 2px;
+    }
+
+    .gq-lang-btn {
+      height: 24px;
+      padding: 0 7px;
+      font-size: 11px;
+    }
+
+    .gq-sunmoon-toggle {
+      height: 32px;
+      padding: 2px;
+    }
+
+    .gq-sunmoon-btn {
+      width: 26px;
+      height: 24px;
+    }
+
+    .gq-icon-circle-btn {
+      width: 32px;
+      height: 32px;
+    }
+
+    .gq-avatar {
+      width: 30px;
+      height: 30px;
     }
 
     .gq-search-wrap {
@@ -2401,7 +2518,7 @@
     }
 
     .gq-brand-text {
-      font-size: 17px;
+      font-size: 15.5px;
     }
 
     .gq-workspace {

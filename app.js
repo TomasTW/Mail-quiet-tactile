@@ -104,221 +104,122 @@
     return `<span class="${classes.join(' ')}" aria-hidden="true"><span class="material-symbols-rounded">${name}</span><svg class="gq-m3-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${inner}</svg></span>`;
   }
 
-  const SNOOZE_DETENTS = [
-    { label: 'Later Today', snackbarUntil: 'Today 4 PM', full: 'Later Today (4:00 PM)' },
-    { label: 'Tomorrow', snackbarUntil: 'Tomorrow 9 AM', full: 'Tomorrow (9:00 AM)' },
-    { label: 'Next Week', snackbarUntil: 'Next Mon 9 AM', full: 'Next Week (Mon 9:00 AM)' },
-  ];
+  const I18N = window.GMAIL_QUIET_I18N;
+  if (!I18N || !I18N.en || !I18N.zh) return;
+
+  function detectInitialLang() {
+    try {
+      const param = new URLSearchParams(window.location.search).get('lang');
+      if (param && param.toLowerCase().startsWith('zh')) return 'zh';
+    } catch (_) {
+      // ignore invalid URL environments
+    }
+    return 'en';
+  }
+
+  const SNOOZE_DETENT_COUNT = 3;
 
   const NAV_ITEMS = [
-    { id: 'inbox', label: 'Inbox', icon: 'inbox' },
-    { id: 'starred', label: 'Starred', icon: 'star' },
-    { id: 'snoozed', label: 'Snoozed', icon: 'schedule' },
-    { id: 'sent', label: 'Sent', icon: 'send' },
-    { id: 'drafts', label: 'Drafts', icon: 'draft' },
+    { id: 'inbox', icon: 'inbox' },
+    { id: 'starred', icon: 'star' },
+    { id: 'snoozed', icon: 'schedule' },
+    { id: 'sent', icon: 'send' },
+    { id: 'drafts', icon: 'draft' },
   ];
 
   const INITIAL_THREADS = [
     {
       id: 'elena-roadmap',
       sender: 'Elena Rostova',
-      role: 'Design Spec',
-      subject: 'Urgent: Q1 Product Roadmap',
-      subline: 'Design Spec — Ready for sign-off before 3 PM',
-      time: '11:05 AM',
       bucket: 'focus',
       urgent: true,
       quiet: false,
       showInFocusReceded: false,
       unread: true,
       starred: false,
-      focusReason: 'Direct human thread with due date & attachment',
       attachments: [
-        {
-          name: 'Q1_Roadmap.pdf',
-          kind: 'pdf',
-          icon: 'picture_as_pdf',
-          size: '2.4 MB',
-          meta: 'PDF · 8 pages · Q1 launch schedule & milestones',
-        },
-        {
-          name: 'Product Deck',
-          kind: 'deck',
-          icon: 'slideshow',
-          size: '14 slides',
-          meta: 'Slides · 14 frames · Quiet Surface review deck',
-        },
-      ],
-      decisions: [
-        'Sign-off deadline: Thu 3:00 PM',
-        'Lock Q1 priority inbox & swipe triage scope',
-        'Review Product Deck before design crit',
-      ],
-      body: [
-        'Hi Tomas — I trimmed the Q1 roadmap to focus on calmer hierarchy and predictable swipe controls. Both Q1_Roadmap.pdf and the Product Deck are pinned above.',
-        'If the schedule and Material 3 tonal hierarchy feel right to you, reply before 3 PM Thursday so we can share them with the review team.',
+        { name: 'Q1_Roadmap.pdf', kind: 'pdf', icon: 'picture_as_pdf' },
+        { name: 'Product Deck', kind: 'deck', icon: 'slideshow' },
       ],
     },
     {
       id: 'david-spec',
       sender: 'David Kim',
-      role: 'Design Spec',
-      subject: 'Q1 Design Spec & Surface Tokens',
-      subline: 'Design Spec — Updated Material 3 tonal roles for final check',
-      time: '10:42 AM',
       bucket: 'focus',
       urgent: false,
       quiet: false,
       showInFocusReceded: false,
       unread: true,
       starred: false,
-      focusReason: 'Direct teammate mention awaiting feedback',
       attachments: [],
-      decisions: [
-        'Confirm Light #F7F5F0 and Dark #141416 containers',
-        'Verify >= 4.8:1 WCAG AA contrast on receded rows',
-      ],
-      body: [
-        'Updated the spec with nested Material 3 tonal containers and verified Dark mode secondary ink at #C4C6D0 across receded receipts.',
-        'Let me know if the card lift and quiet receipt recession feel balanced before handoff.',
-      ],
     },
     {
       id: 'marcus-proofs',
       sender: 'Marcus Lin',
-      role: 'Design Partner',
-      subject: 'Print Packaging Proofs — Final Bleed Check',
-      subline: 'Waiting — Print shop confirming matte paper stock by Fri AM',
-      time: 'Yesterday',
       bucket: 'waiting',
       urgent: false,
       quiet: false,
       showInFocusReceded: false,
       unread: false,
       starred: false,
-      focusReason: '',
       attachments: [
-        {
-          name: 'packaging_proof_r3.pdf',
-          kind: 'pdf',
-          icon: 'picture_as_pdf',
-          size: '3.1 MB',
-          meta: 'PDF · 4 pages · CMYK dieline & fold marks',
-        },
-      ],
-      decisions: [
-        'Waiting on printer stock confirmation',
-        'No action needed until Fri AM reply',
-      ],
-      body: [
-        'Uploaded the round-three packaging proof with corrected bleed margins. The print shop expects to confirm matte stock availability by Friday morning.',
-        'Keeping this in Waiting so it stays visible without crowding Focus.',
+        { name: 'packaging_proof_r3.pdf', kind: 'pdf', icon: 'picture_as_pdf' },
       ],
     },
     {
       id: 'acme-billing',
       sender: 'Acme Billing',
-      role: 'Receipt',
-      subject: 'Invoice #4821-904 · December Workspace Plan',
-      subline: 'Receipt — $15.00 USD paid · Auto-filed to Quiet Receipts',
-      time: '9:48 AM',
       bucket: 'receipt',
       urgent: false,
       quiet: true,
       showInFocusReceded: true,
       unread: false,
       starred: false,
-      focusReason: '',
       attachments: [],
-      decisions: ['Paid $15.00 USD · Dec 24', 'Invoice #4821-904 archived for records'],
-      body: [
-        'Thank you for your payment of $15.00 USD to Acme Billing for your December workspace plan.',
-        'No reply is required. Routine receipts stay visually recessed inside a quieter tonal container.',
-      ],
     },
     {
       id: 'apple-receipt',
       sender: 'Apple Store',
-      role: 'Receipt',
-      subject: 'Order W904218 — USB-C Woven Cable',
-      subline: 'Receipt — Standard delivery scheduled for Friday',
-      time: 'Yesterday',
       bucket: 'receipt',
       urgent: false,
       quiet: true,
       showInFocusReceded: false,
       unread: false,
       starred: false,
-      focusReason: '',
       attachments: [],
-      decisions: ['Order W904218 · Arriving Friday', 'Auto-filed to Quiet Receipts'],
-      body: [
-        'We received your order W904218 for one USB-C Woven Charge Cable (2 m). Standard delivery is estimated for Friday.',
-        'Stored quietly inside All so important work stays easy to scan.',
-      ],
     },
     {
       id: 'fedex-delivery',
       sender: 'FedEx Delivery',
-      role: 'Delivery',
-      subject: 'Out for delivery: Package #7849-2210',
-      subline: 'Delivery — Arriving today before 5:00 PM at front desk',
-      time: '10:21 AM',
       bucket: 'other',
       urgent: false,
       quiet: true,
       showInFocusReceded: false,
       unread: false,
       starred: false,
-      focusReason: '',
       attachments: [],
-      decisions: ['Estimated arrival: Today before 5:00 PM', 'No signature required'],
-      body: [
-        'Package #7849-2210 is out for delivery and scheduled to arrive at the front desk before 5:00 PM today.',
-        'Kept out of Focus so shipping alerts stay searchable without interrupting priority threads.',
-      ],
     },
     {
       id: 'ux-weekly',
       sender: 'UX Weekly',
-      role: 'Newsletter',
-      subject: 'Issue #214: Designing calmer interfaces at scale',
-      subline: 'Newsletter — 8 case studies on typography, motion, and grid systems',
-      time: '10:18 AM',
       bucket: 'other',
       urgent: false,
       quiet: true,
       showInFocusReceded: false,
       unread: false,
       starred: false,
-      focusReason: '',
       attachments: [],
-      decisions: ['Weekly reading · Saved in All', 'No action required'],
-      body: [
-        'This week’s issue explores tonal hierarchy, restrained color roles, and tactile micro-interactions across everyday productivity tools.',
-        'Newsletters stay tucked into All for relaxed reading later.',
-      ],
     },
     {
       id: 'calendar-sync',
       sender: 'Google Calendar',
-      role: 'Calendar',
-      subject: 'Reminder: Weekly Design Sync @ 11:00 AM',
-      subline: 'Calendar — Video call link and agenda notes attached',
-      time: '8:30 AM',
       bucket: 'other',
       urgent: false,
       quiet: true,
       showInFocusReceded: false,
       unread: false,
       starred: false,
-      focusReason: '',
       attachments: [],
-      decisions: ['Starts at 11:00 AM today', 'Agenda shared with design team'],
-      body: [
-        'Weekly Design Sync starts at 11:00 AM with the shared agenda and video link ready in the invite.',
-        'Grouped calmly inside All so reminders remain easy to find without crowding Focus.',
-      ],
     },
   ];
 
@@ -326,12 +227,13 @@
     return INITIAL_THREADS.map((t) => ({
       ...t,
       status: 'inbox',
-      snoozedUntil: null,
+      snoozedStep: null,
       replied: false,
     }));
   }
 
   const state = {
+    lang: detectInitialLang(),
     view: 'after',
     theme: 'light',
     nav: 'inbox',
@@ -353,6 +255,19 @@
 
   let snackbarTimer = null;
   let suppressClickUntil = 0;
+
+  function tr() {
+    return I18N[state.lang] || I18N.en;
+  }
+
+  function getThreadCopy(thread, langKey) {
+    const dict = I18N[langKey || state.lang] || I18N.en;
+    return dict.threads[thread.id] || I18N.en.threads[thread.id];
+  }
+
+  function getByPath(obj, path) {
+    return path.split('.').reduce((acc, part) => (acc && acc[part] !== undefined ? acc[part] : undefined), obj);
+  }
 
   function escapeHtml(str) {
     return String(str)
@@ -378,11 +293,19 @@
   function matchesSearch(t) {
     const q = state.searchQuery.trim().toLowerCase();
     if (!q) return true;
-    return (
-      t.sender.toLowerCase().includes(q) ||
-      t.subject.toLowerCase().includes(q) ||
-      t.subline.toLowerCase().includes(q)
-    );
+    const activeCopy = getThreadCopy(t);
+    const enCopy = getThreadCopy(t, 'en');
+    const fileNames = t.attachments.map((f) => f.name).join(' ');
+    return [
+      t.sender,
+      activeCopy.subject,
+      activeCopy.subline,
+      activeCopy.role,
+      enCopy.subject,
+      enCopy.subline,
+      enCopy.role,
+      fileNames,
+    ].some((text) => String(text).toLowerCase().includes(q));
   }
 
   function getFilterCount(filterName) {
@@ -431,8 +354,17 @@
     );
   }
 
+  function renderShortcutsHTML() {
+    return tr()
+      .shortcuts.map(
+        (item) => `<li class="gq-shortcut-row"><span>${escapeHtml(item.label)}</span><span class="gq-kbd">${escapeHtml(item.kbd)}</span></li>`
+      )
+      .join('');
+  }
+
   // ── Mount Static Window Shell Once so Spring Transitions Animate In Place ──
   function renderShellOnce() {
+    const dict = tr();
     const gmailLogoSvg = `
       <svg class="gq-brand-logo" width="28" height="22" viewBox="0 0 28 22" fill="none" aria-hidden="true">
         <path d="M2 20V7l4.5 3.4V20H2z" fill="#4285F4"/>
@@ -451,27 +383,29 @@
 
     const navHtml = NAV_ITEMS.map(
       (item) => `
-      <button type="button" class="gq-nav-btn" data-action="nav" data-nav-id="${item.id}" aria-label="${item.label}">
+      <button type="button" class="gq-nav-btn" data-action="nav" data-nav-id="${item.id}" aria-label="${escapeHtml(dict.nav[item.id])}">
         <span class="gq-nav-icon">${icon(item.icon, { filled: item.id === state.nav })}</span>
-        <span class="gq-nav-label">${item.label}</span>
+        <span class="gq-nav-label" data-nav-label="${item.id}">${escapeHtml(dict.nav[item.id])}</span>
         <span class="gq-nav-count" data-nav-count="${item.id}"></span>
       </button>`
     ).join('');
 
-    const chipsHtml = SNOOZE_DETENTS.map(
-      (d, idx) => `
+    const chipsHtml = dict.snoozeDetents
+      .map(
+        (d, idx) => `
       <button
         type="button"
         class="gq-snooze-chip"
         data-action="snooze-chip"
         data-snooze-idx="${idx}"
         aria-pressed="${state.snoozeStep === idx}"
-        aria-label="${d.label} — snooze until ${d.snackbarUntil}"
+        aria-label="${escapeHtml(dict.snoozeChipAria(d.label, d.until))}"
       >
         ${icon('schedule', { small: true })}
-        <span>${d.label}</span>
+        <span data-snooze-chip-label="${idx}">${escapeHtml(d.label)}</span>
       </button>`
-    ).join('');
+      )
+      .join('');
 
     appMount.innerHTML = `
       <div class="gq-macos-bar" aria-hidden="true">
@@ -494,38 +428,38 @@
             type="search"
             class="gq-search-input"
             data-search-input
-            placeholder="Search mail"
-            aria-label="Search mail"
+            placeholder="${escapeHtml(dict.searchPlaceholder)}"
+            aria-label="${escapeHtml(dict.searchPlaceholder)}"
             autocomplete="off"
           >
-          <button type="button" class="gq-search-tune" data-action="toggle-settings" aria-label="Search options and shortcuts">
+          <button type="button" class="gq-search-tune" data-action="toggle-settings" aria-label="${escapeHtml(dict.searchTuneLabel)}">
             ${icon('tune')}
           </button>
         </div>
 
         <div class="gq-topbar-actions">
-          <div class="gq-sunmoon-toggle" role="group" aria-label="Color theme">
-            <button type="button" class="gq-sunmoon-btn" data-action="set-theme" data-theme-target="light" aria-pressed="true" aria-label="Light mode">
+          <div class="gq-lang-toggle" role="group" data-lang-group aria-label="${escapeHtml(dict.langGroupLabel)}">
+            <button type="button" class="gq-lang-btn" data-action="set-lang" data-lang-target="en" aria-pressed="${state.lang === 'en'}" aria-label="${escapeHtml(dict.langEnLabel)}">${dict.langEn}</button>
+            <button type="button" class="gq-lang-btn" data-action="set-lang" data-lang-target="zh" aria-pressed="${state.lang === 'zh'}" aria-label="${escapeHtml(dict.langZhLabel)}">${dict.langZh}</button>
+          </div>
+
+          <div class="gq-sunmoon-toggle" role="group" data-theme-group aria-label="${escapeHtml(dict.themeGroupLabel)}">
+            <button type="button" class="gq-sunmoon-btn" data-action="set-theme" data-theme-target="light" aria-pressed="true" aria-label="${escapeHtml(dict.lightMode)}" title="${escapeHtml(dict.lightMode)}">
               ${icon('light_mode', { small: true })}
             </button>
-            <button type="button" class="gq-sunmoon-btn" data-action="set-theme" data-theme-target="dark" aria-pressed="false" aria-label="Dark mode">
+            <button type="button" class="gq-sunmoon-btn" data-action="set-theme" data-theme-target="dark" aria-pressed="false" aria-label="${escapeHtml(dict.darkMode)}" title="${escapeHtml(dict.darkMode)}">
               ${icon('dark_mode', { small: true })}
             </button>
           </div>
 
           <div class="gq-settings-wrap">
-            <button type="button" class="gq-icon-circle-btn" data-action="toggle-settings" aria-expanded="false" aria-controls="gq-settings-popover" aria-label="Settings and keyboard shortcuts">
+            <button type="button" class="gq-icon-circle-btn" data-action="toggle-settings" aria-expanded="false" aria-controls="gq-settings-popover" aria-label="${escapeHtml(dict.settingsBtnLabel)}" title="${escapeHtml(dict.settingsBtnLabel)}">
               ${icon('settings')}
             </button>
-            <div id="gq-settings-popover" class="gq-settings-popover" role="region" aria-label="Gestures and keyboard shortcuts" hidden>
-              <p class="gq-settings-title">Gestures &amp; Shortcuts</p>
-              <ul class="gq-shortcut-list" role="list">
-                <li class="gq-shortcut-row"><span>Archive card</span><span class="gq-kbd">Swipe → · E</span></li>
-                <li class="gq-shortcut-row"><span>Snooze card</span><span class="gq-kbd">Swipe ← · S</span></li>
-                <li class="gq-shortcut-row"><span>Star / unstar</span><span class="gq-kbd">K</span></li>
-                <li class="gq-shortcut-row"><span>Quick reply</span><span class="gq-kbd">R</span></li>
-                <li class="gq-shortcut-row"><span>Undo last action</span><span class="gq-kbd">Z</span></li>
-                <li class="gq-shortcut-row"><span>Close view / popover</span><span class="gq-kbd">Esc</span></li>
+            <div id="gq-settings-popover" class="gq-settings-popover" role="region" aria-label="${escapeHtml(dict.settingsTitle)}" hidden>
+              <p class="gq-settings-title" data-settings-title>${escapeHtml(dict.settingsTitle)}</p>
+              <ul class="gq-shortcut-list" data-shortcut-list role="list">
+                ${renderShortcutsHTML()}
               </ul>
             </div>
           </div>
@@ -535,35 +469,35 @@
       </div>
 
       <div class="gq-workspace">
-        <nav class="gq-nav-rail" aria-label="Mail folders" style="--nav-index: 0;">
+        <nav class="gq-nav-rail" data-nav-rail aria-label="${escapeHtml(dict.navAria)}" style="--nav-index: 0;">
           <span class="gq-nav-indicator" aria-hidden="true"></span>
           ${navHtml}
         </nav>
 
         <div class="gq-main-col">
           <div class="gq-filter-bar" data-filter-bar>
-            <div class="gq-filter-group" role="group" aria-label="Inbox filter mode">
+            <div class="gq-filter-group" role="group" data-filter-group aria-label="${escapeHtml(dict.filterGroupAria)}">
               <span class="gq-filter-indicator" aria-hidden="true"></span>
               <button type="button" class="gq-filter-btn" data-action="filter" data-filter-opt="focus" aria-pressed="true">
                 ${icon('target', { small: true })}
-                <span>Focus</span>
+                <span data-filter-label="focus">${escapeHtml(dict.filters.focus)}</span>
                 <span class="gq-filter-count" data-filter-count="focus">2</span>
               </button>
               <button type="button" class="gq-filter-btn" data-action="filter" data-filter-opt="all" aria-pressed="false">
                 ${icon('layers', { small: true })}
-                <span>All</span>
+                <span data-filter-label="all">${escapeHtml(dict.filters.all)}</span>
                 <span class="gq-filter-count" data-filter-count="all">8</span>
               </button>
               <button type="button" class="gq-filter-btn" data-action="filter" data-filter-opt="waiting" aria-pressed="false">
                 ${icon('schedule', { small: true })}
-                <span>Waiting</span>
+                <span data-filter-label="waiting">${escapeHtml(dict.filters.waiting)}</span>
                 <span class="gq-filter-count" data-filter-count="waiting">1</span>
               </button>
             </div>
 
-            <button type="button" class="gq-why-btn" data-action="toggle-why" aria-expanded="false" aria-controls="gq-why-region" aria-label="Why Focus? Explain priority rules">
+            <button type="button" class="gq-why-btn" data-action="toggle-why" aria-expanded="false" aria-controls="gq-why-region" aria-label="${escapeHtml(dict.whyFocusAria)}">
               ${icon('info', { small: true })}
-              <span>Why Focus?</span>
+              <span data-why-label>${escapeHtml(dict.whyFocus)}</span>
             </button>
           </div>
 
@@ -571,13 +505,13 @@
 
           <div class="gq-content-slot" data-content-slot></div>
 
-          <div class="gq-dock" role="toolbar" aria-label="Tactile triage dock">
+          <div class="gq-dock" role="toolbar" data-dock-toolbar aria-label="${escapeHtml(dict.dockAria)}">
             <div class="gq-dock-controls">
-              <button type="button" class="gq-dock-icon-btn" data-action="dock-archive" aria-label="Archive current email, shortcut E">
+              <button type="button" class="gq-dock-icon-btn" data-action="dock-archive" aria-label="${escapeHtml(dict.dock.archiveAria)}" title="${escapeHtml(dict.dock.archive)} (E)">
                 ${icon('archive')}
               </button>
 
-              <button type="button" class="gq-dial-btn" data-action="cycle-dial" aria-label="Rotary snooze dial: Tomorrow (9:00 AM). Click, drag, or use arrow keys to switch preset.">
+              <button type="button" class="gq-dial-btn" data-action="cycle-dial" aria-label="${escapeHtml(dict.dialLabel(dict.snoozeDetents[state.snoozeStep].full))}">
                 <svg class="gq-dial-ticks" viewBox="0 0 50 50" aria-hidden="true">
                   <circle data-dial-tick="0" cx="10.5" cy="11.5" r="2" fill="currentColor"></circle>
                   <circle data-dial-tick="1" cx="25" cy="5.5" r="2" fill="currentColor"></circle>
@@ -588,15 +522,15 @@
                 </span>
               </button>
 
-              <div class="gq-snooze-chips" role="group" aria-label="One-click snooze presets">
+              <div class="gq-snooze-chips" role="group" data-snooze-group aria-label="${escapeHtml(dict.snoozeGroupAria)}">
                 ${chipsHtml}
               </div>
 
-              <button type="button" class="gq-dock-icon-btn gq-dock-icon-btn--star" data-action="dock-star" aria-pressed="false" aria-label="Star current email, shortcut K">
+              <button type="button" class="gq-dock-icon-btn gq-dock-icon-btn--star" data-action="dock-star" aria-pressed="false" aria-label="${escapeHtml(dict.dock.keepAria)}" title="${escapeHtml(dict.dock.keep)} (K)">
                 <span data-dock-star-icon>${icon('star')}</span>
               </button>
 
-              <button type="button" class="gq-dock-icon-btn" data-action="dock-reply" aria-label="Reply to current email, shortcut R">
+              <button type="button" class="gq-dock-icon-btn" data-action="dock-reply" aria-label="${escapeHtml(dict.dock.replyAria)}" title="${escapeHtml(dict.dock.reply)} (R)">
                 ${icon('reply')}
               </button>
             </div>
@@ -617,6 +551,7 @@
   }
 
   function updateNavUI() {
+    const dict = tr();
     windowEl.dataset.nav = state.nav;
     const navRail = appMount.querySelector('.gq-nav-rail');
     const idx = Math.max(0, NAV_ITEMS.findIndex((item) => item.id === state.nav));
@@ -638,6 +573,9 @@
       const isActive = id === state.nav;
       if (isActive) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
+      btn.setAttribute('aria-label', dict.nav[id]);
+      const labelEl = btn.querySelector('[data-nav-label]');
+      if (labelEl) labelEl.textContent = dict.nav[id];
       const itemMeta = NAV_ITEMS.find((n) => n.id === id);
       const iconSlot = btn.querySelector('.gq-nav-icon');
       if (iconSlot && itemMeta) {
@@ -660,6 +598,7 @@
   }
 
   function updateFilterUI() {
+    const dict = tr();
     windowEl.dataset.filter = state.filter;
     const filterBar = appMount.querySelector('[data-filter-bar]');
     if (filterBar) {
@@ -673,10 +612,12 @@
     };
     ['focus', 'all', 'waiting'].forEach((key) => {
       const btn = appMount.querySelector(`.gq-filter-btn[data-filter-opt="${key}"]`);
+      const labelEl = appMount.querySelector(`[data-filter-label="${key}"]`);
       const countEl = appMount.querySelector(`[data-filter-count="${key}"]`);
+      if (labelEl) labelEl.textContent = dict.filters[key];
       if (btn) {
         btn.setAttribute('aria-pressed', String(state.filter === key));
-        btn.setAttribute('aria-label', `${key[0].toUpperCase() + key.slice(1)} ${counts[key]} email${counts[key] === 1 ? '' : 's'}`);
+        btn.setAttribute('aria-label', dict.filterCountLabel(dict.filters[key], counts[key]));
       }
       if (countEl) countEl.textContent = String(counts[key]);
     });
@@ -685,12 +626,16 @@
     if (whyBtn) {
       whyBtn.hidden = state.filter !== 'focus';
       whyBtn.setAttribute('aria-expanded', String(state.whyFocusOpen));
+      whyBtn.setAttribute('aria-label', dict.whyFocusAria);
+      const whyLabel = whyBtn.querySelector('[data-why-label]');
+      if (whyLabel) whyLabel.textContent = dict.whyFocus;
     }
 
     requestAnimationFrame(positionFilterIndicator);
   }
 
   function updateWhyPopover() {
+    const dict = tr();
     const region = appMount.querySelector('[data-why-region]');
     if (!region) return;
     const show = state.whyFocusOpen && state.nav === 'inbox' && state.filter === 'focus' && !state.openThreadId;
@@ -698,48 +643,55 @@
       region.innerHTML = '';
       return;
     }
-    const target = state.threads.find((t) => t.status === 'inbox' && t.bucket === 'focus' && t.focusReason);
+    const target = state.threads.find((t) => t.status === 'inbox' && t.bucket === 'focus' && getThreadCopy(t).focusReason);
     if (!target) {
       region.innerHTML = `
-        <div class="gq-why-popover" role="region" aria-label="Focus explanation">
+        <div class="gq-why-popover" role="region" aria-label="${escapeHtml(dict.announce.focusExplanation)}">
           <div class="gq-why-copy">
-            <span class="gq-why-eyebrow">Why Focus?</span>
-            <span class="gq-why-reason">No active priority threads right now. Receipts stay recessed quietly below.</span>
+            <span class="gq-why-eyebrow">${escapeHtml(dict.whyFocus)}</span>
+            <span class="gq-why-reason">${escapeHtml(dict.whyFocusEmpty)}</span>
           </div>
         </div>`;
       return;
     }
+    const copy = getThreadCopy(target);
     region.innerHTML = `
-      <div class="gq-why-popover" role="region" aria-label="Focus explanation for ${escapeHtml(target.subject)}">
+      <div class="gq-why-popover" role="region" aria-label="${escapeHtml(dict.announce.focusExplanationFor(copy.subject))}">
         <div class="gq-why-copy">
-          <span class="gq-why-eyebrow">Why Focus? · ${escapeHtml(target.sender)}</span>
-          <span class="gq-why-reason">${escapeHtml(target.focusReason)}</span>
+          <span class="gq-why-eyebrow">${escapeHtml(dict.whyFocus)} · ${escapeHtml(target.sender)}</span>
+          <span class="gq-why-reason">${escapeHtml(copy.focusReason)}</span>
         </div>
-        <button type="button" class="gq-demote-btn" data-action="demote-focus" data-thread-id="${escapeHtml(target.id)}" aria-label="Move out of Focus: ${escapeHtml(target.subject)}">
-          Move out of Focus
+        <button type="button" class="gq-demote-btn" data-action="demote-focus" data-thread-id="${escapeHtml(target.id)}" aria-label="${escapeHtml(dict.moveOutOfFocus)}: ${escapeHtml(copy.subject)}">
+          ${escapeHtml(dict.moveOutOfFocus)}
         </button>
       </div>`;
   }
 
   function updateSnoozeUI() {
+    const dict = tr();
     windowEl.dataset.snoozeStep = String(state.snoozeStep);
-    const detent = SNOOZE_DETENTS[state.snoozeStep];
+    const detent = dict.snoozeDetents[state.snoozeStep];
     const dialBtn = appMount.querySelector('[data-action="cycle-dial"]');
     if (dialBtn) {
-      dialBtn.setAttribute(
-        'aria-label',
-        `Rotary snooze dial: ${detent.full}. Click, drag, or use arrow keys to preview preset.`
-      );
+      dialBtn.setAttribute('aria-label', dict.dialLabel(detent.full));
       dialBtn.querySelectorAll('[data-dial-tick]').forEach((dot) => {
         dot.classList.toggle('gq-dial-tick--active', Number(dot.dataset.dialTick) === state.snoozeStep);
       });
     }
     appMount.querySelectorAll('.gq-snooze-chip').forEach((chip) => {
-      chip.setAttribute('aria-pressed', String(Number(chip.dataset.snoozeIdx) === state.snoozeStep));
+      const idx = Number(chip.dataset.snoozeIdx);
+      const item = dict.snoozeDetents[idx];
+      chip.setAttribute('aria-pressed', String(idx === state.snoozeStep));
+      if (item) {
+        chip.setAttribute('aria-label', dict.snoozeChipAria(item.label, item.until));
+        const lbl = chip.querySelector('[data-snooze-chip-label]');
+        if (lbl) lbl.textContent = item.label;
+      }
     });
   }
 
   function updateDockButtons() {
+    const dict = tr();
     const target = getActiveTarget();
     const disabled = !target;
     const archBtn = appMount.querySelector('[data-action="dock-archive"]');
@@ -747,13 +699,22 @@
     const starSlot = appMount.querySelector('[data-dock-star-icon]');
     const replyBtn = appMount.querySelector('[data-action="dock-reply"]');
 
-    if (archBtn) archBtn.disabled = disabled;
-    if (replyBtn) replyBtn.disabled = disabled;
+    if (archBtn) {
+      archBtn.disabled = disabled;
+      archBtn.setAttribute('aria-label', dict.dock.archiveAria);
+      archBtn.setAttribute('title', `${dict.dock.archive} (E)`);
+    }
+    if (replyBtn) {
+      replyBtn.disabled = disabled;
+      replyBtn.setAttribute('aria-label', dict.dock.replyAria);
+      replyBtn.setAttribute('title', `${dict.dock.reply} (R)`);
+    }
     if (starBtn) {
       starBtn.disabled = disabled;
       const isStarred = Boolean(target && target.starred);
       starBtn.setAttribute('aria-pressed', String(isStarred));
-      starBtn.setAttribute('aria-label', isStarred ? 'Remove star from current email, shortcut K' : 'Star current email, shortcut K');
+      starBtn.setAttribute('aria-label', isStarred ? dict.dock.unkeepAria : dict.dock.keepAria);
+      starBtn.setAttribute('title', `${isStarred ? dict.dock.unkeep : dict.dock.keep} (K)`);
       if (starSlot) starSlot.innerHTML = icon('star', { filled: isStarred });
     }
     appMount.querySelectorAll('.gq-snooze-chip').forEach((chip) => {
@@ -761,29 +722,125 @@
     });
   }
 
+  function formatSnackbarMessage(sb) {
+    const dict = tr();
+    if (!sb) return '';
+    if (sb.kind === 'archived-receipt') return dict.snackbars.archivedReceipt;
+    if (sb.kind === 'archived-email') return dict.snackbars.archivedEmail;
+    if (sb.kind === 'snoozed') {
+      const detent = dict.snoozeDetents[sb.snoozeStep] || dict.snoozeDetents[1];
+      return `${dict.snackbars.snoozedPrefix}${detent.until}`;
+    }
+    if (sb.kind === 'demoted') return dict.snackbars.movedOutOfFocus;
+    if (sb.kind === 'replied') return `${dict.snackbars.replySentPrefix}${sb.sender || ''}`;
+    return sb.message || '';
+  }
+
   function updateDockFeedback() {
+    const dict = tr();
     const slot = appMount.querySelector('[data-dock-feedback]');
     if (!slot) return;
     if (state.snackbar) {
+      const msg = formatSnackbarMessage(state.snackbar);
       const undoBtn = state.snackbar.canUndo
-        ? `<button type="button" class="gq-snackbar-undo" data-action="undo" aria-label="Undo last action, shortcut Z">${icon('undo', { small: true })}<span>Undo</span></button>`
+        ? `<button type="button" class="gq-snackbar-undo" data-action="undo" aria-label="${escapeHtml(dict.dock.undoAria)}">${icon('undo', { small: true })}<span>${escapeHtml(dict.dock.undo)}</span></button>`
         : '';
       slot.innerHTML = `
         <div class="gq-snackbar" role="status">
-          <span class="gq-snackbar-text">${escapeHtml(state.snackbar.message)}</span>
+          <span class="gq-snackbar-text">${escapeHtml(msg)}</span>
           ${undoBtn}
         </div>`;
     } else {
-      slot.innerHTML = `<span class="gq-dock-hint">Swipe cards or use dial</span>`;
+      slot.innerHTML = `<span class="gq-dock-hint">${escapeHtml(dict.dock.hint)}</span>`;
     }
   }
 
   function updateSettingsUI() {
+    const dict = tr();
     const pop = appMount.querySelector('#gq-settings-popover');
     const btns = appMount.querySelectorAll('[data-action="toggle-settings"]');
-    if (pop) pop.hidden = !state.settingsOpen;
+    if (pop) {
+      pop.hidden = !state.settingsOpen;
+      pop.setAttribute('aria-label', dict.settingsTitle);
+      const titleEl = pop.querySelector('[data-settings-title]');
+      if (titleEl) titleEl.textContent = dict.settingsTitle;
+      const listEl = pop.querySelector('[data-shortcut-list]');
+      if (listEl) listEl.innerHTML = renderShortcutsHTML();
+    }
     btns.forEach((b) => {
-      if (b.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', String(state.settingsOpen));
+      if (b.hasAttribute('aria-expanded')) {
+        b.setAttribute('aria-expanded', String(state.settingsOpen));
+        b.setAttribute('aria-label', dict.settingsBtnLabel);
+        b.setAttribute('title', dict.settingsBtnLabel);
+      } else {
+        b.setAttribute('aria-label', dict.searchTuneLabel);
+      }
+    });
+  }
+
+  function updateLanguageUI() {
+    const dict = tr();
+    document.documentElement.lang = dict.htmlLang;
+    document.title = dict.docTitle;
+    shell.setAttribute('aria-label', dict.shellLabel);
+    if (beforeStage) beforeStage.setAttribute('aria-label', dict.legacy.stageAria);
+
+    document.querySelectorAll('[data-lang-target]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.langTarget === state.lang));
+    });
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const value = getByPath(dict, el.dataset.i18n);
+      if (typeof value === 'string') el.textContent = value;
+    });
+
+    document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+      const value = getByPath(dict, el.dataset.i18nAria);
+      if (typeof value === 'string') el.setAttribute('aria-label', value);
+    });
+
+    const searchInput = appMount.querySelector('[data-search-input]');
+    if (searchInput) {
+      searchInput.setAttribute('placeholder', dict.searchPlaceholder);
+      searchInput.setAttribute('aria-label', dict.searchPlaceholder);
+    }
+
+    const langGroup = appMount.querySelector('[data-lang-group]');
+    if (langGroup) langGroup.setAttribute('aria-label', dict.langGroupLabel);
+    const themeGroup = appMount.querySelector('[data-theme-group]');
+    if (themeGroup) themeGroup.setAttribute('aria-label', dict.themeGroupLabel);
+    const lightBtn = appMount.querySelector('[data-theme-target="light"]');
+    if (lightBtn) {
+      lightBtn.setAttribute('aria-label', dict.lightMode);
+      lightBtn.setAttribute('title', dict.lightMode);
+    }
+    const darkBtn = appMount.querySelector('[data-theme-target="dark"]');
+    if (darkBtn) {
+      darkBtn.setAttribute('aria-label', dict.darkMode);
+      darkBtn.setAttribute('title', dict.darkMode);
+    }
+    const navRail = appMount.querySelector('[data-nav-rail]');
+    if (navRail) navRail.setAttribute('aria-label', dict.navAria);
+    const filterGroup = appMount.querySelector('[data-filter-group]');
+    if (filterGroup) filterGroup.setAttribute('aria-label', dict.filterGroupAria);
+    const dockBar = appMount.querySelector('[data-dock-toolbar]');
+    if (dockBar) dockBar.setAttribute('aria-label', dict.dockAria);
+    const snoozeGroup = appMount.querySelector('[data-snooze-group]');
+    if (snoozeGroup) snoozeGroup.setAttribute('aria-label', dict.snoozeGroupAria);
+
+    // Update Legacy Gmail 10 rows
+    const legacyRows = beforeStage ? beforeStage.querySelectorAll('.gq-legacy-row') : [];
+    legacyRows.forEach((rowEl, idx) => {
+      const rowData = dict.legacy.rows[idx];
+      if (!rowData) return;
+      const senderEl = rowEl.querySelector('.gq-legacy-sender');
+      const subjectEl = rowEl.querySelector('.gq-legacy-subject');
+      const snippetEl = rowEl.querySelector('.gq-legacy-snippet');
+      const dateEl = rowEl.querySelector('.gq-legacy-date');
+      if (senderEl) senderEl.textContent = rowData.sender;
+      if (subjectEl) subjectEl.textContent = rowData.subject;
+      if (snippetEl) snippetEl.textContent = rowData.snippet;
+      if (dateEl) dateEl.textContent = rowData.date;
     });
   }
 
@@ -791,54 +848,68 @@
     if (globalResetBtn) globalResetBtn.hidden = !hasChanges();
   }
 
+  function setLang(nextLang) {
+    const target = nextLang === 'zh' ? 'zh' : 'en';
+    if (state.lang === target) return;
+    state.lang = target;
+    try {
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        const url = new URL(window.location.href);
+        if (target === 'zh') url.searchParams.set('lang', 'zh');
+        else url.searchParams.delete('lang');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch (_) {
+      // ignore history errors inside sandboxed iframes
+    }
+    syncAll();
+    positionFilterIndicator();
+    requestAnimationFrame(positionFilterIndicator);
+    announce(tr().announce.langChanged);
+  }
+
   // ── Content Slot Templates (Inbox Cards / Reading View / Empty State) ──
-  function renderAttachmentChips(thread) {
+  function renderAttachmentChips(thread, copy) {
+    const dict = tr();
     if (!thread.attachments.length || thread.quiet) return '';
     return `
-      <div class="gq-chip-row" aria-label="Attachments for ${escapeHtml(thread.subject)}">
+      <div class="gq-chip-row" aria-label="${escapeHtml(dict.dock.attachmentsFor(copy.subject))}">
         ${thread.attachments
-          .map(
-            (f) => `
+          .map((f) => {
+            const fMeta = (copy.attachments && copy.attachments[f.name]) || { size: '', meta: '' };
+            return `
           <button
             type="button"
             class="gq-att-chip gq-att-chip--${escapeHtml(f.kind)}"
             data-action="open-file"
             data-thread-id="${escapeHtml(thread.id)}"
             data-file-name="${escapeHtml(f.name)}"
-            aria-label="${escapeHtml(f.name)} (${escapeHtml(f.size)}) — preview attachment"
+            aria-label="${escapeHtml(f.name)} (${escapeHtml(fMeta.size)}) — ${escapeHtml(dict.dock.previewAttachment)}"
           >
             ${icon(f.icon, { small: true })}
             <span>${escapeHtml(f.name)}</span>
-          </button>`
-          )
+          </button>`;
+          })
           .join('')}
       </div>`;
   }
 
   function renderCardListHTML() {
+    const dict = tr();
     const visible = getVisibleThreads();
     const activeTarget = getActiveTarget();
 
     if (visible.length === 0) {
-      const emptyCopy = {
-        focus: { title: 'Focus clear', desc: 'Priority threads are handled. No clutter left behind.' },
-        all: { title: 'Inbox quiet', desc: 'Every message is archived or snoozed cleanly.' },
-        waiting: { title: 'Nothing waiting', desc: 'No replies pending right now.' },
-        starred: { title: 'No starred threads', desc: 'Click any star icon or press K to save an important thread here.' },
-        snoozed: { title: 'Nothing snoozed', desc: 'Swipe a card left or click Later Today / Tomorrow / Next Week.' },
-        sent: { title: 'No sent replies yet', desc: 'Open a thread and click Reply (or press R) to send a quick response.' },
-        drafts: { title: 'No drafts saved', desc: 'Your draft tray is completely calm.' },
-      };
       const key = state.nav === 'inbox' ? state.filter : state.nav;
-      const meta = emptyCopy[key] || emptyCopy.all;
+      const meta = dict.empty[key] || dict.empty.all;
       return `
         <div class="gq-zero-state">
           <span class="gq-zero-mark" aria-hidden="true">${icon('check')}</span>
           <h3 class="gq-zero-title">${escapeHtml(meta.title)}</h3>
           <p class="gq-zero-desc">${escapeHtml(meta.desc)}</p>
           <div class="gq-zero-actions">
-            ${state.history.length > 0 ? '<button type="button" class="gq-zero-btn" data-action="undo">Undo last</button>' : ''}
-            ${hasChanges() ? '<button type="button" class="gq-zero-btn gq-zero-btn--primary" data-action="reset">Reset demo</button>' : ''}
+            ${state.history.length > 0 ? `<button type="button" class="gq-zero-btn" data-action="undo">${escapeHtml(dict.reading.undoLast)}</button>` : ''}
+            ${hasChanges() ? `<button type="button" class="gq-zero-btn gq-zero-btn--primary" data-action="reset">${escapeHtml(dict.resetDemo)}</button>` : ''}
           </div>
         </div>`;
     }
@@ -846,9 +917,10 @@
     let insertedQuietDivider = false;
     const items = visible
       .map((t) => {
+        const copy = getThreadCopy(t);
         const dividerHtml =
           state.nav === 'inbox' && state.filter === 'focus' && t.quiet && !insertedQuietDivider
-            ? ((insertedQuietDivider = true), '<li class="gq-quiet-divider"><span>Quietly filed below</span></li>')
+            ? ((insertedQuietDivider = true), `<li class="gq-quiet-divider"><span>${escapeHtml(dict.quietDivider)}</span></li>`)
             : '';
         const isElevated = !t.quiet;
         const isSelected = activeTarget && activeTarget.id === t.id && !t.quiet;
@@ -862,8 +934,12 @@
           .filter(Boolean)
           .join(' ');
         const readIcon = t.unread ? 'mark_email_read' : 'mark_email_unread';
-        const readLabel = t.unread ? `Mark as read: ${t.subject}` : `Mark as unread: ${t.subject}`;
-        const sublineText = t.status === 'snoozed' && t.snoozedUntil ? `Snoozed until ${t.snoozedUntil} · ${t.subline}` : t.subline;
+        const readLabel = `${t.unread ? dict.dock.markRead : dict.dock.markUnread}: ${copy.subject}`;
+        const snoozeUntil =
+          t.status === 'snoozed' && t.snoozedStep !== null && dict.snoozeDetents[t.snoozedStep]
+            ? dict.snoozeDetents[t.snoozedStep].until
+            : null;
+        const sublineText = snoozeUntil ? `${dict.snoozedPrefix(snoozeUntil)} · ${copy.subline}` : copy.subline;
 
         return `${dividerHtml}
           <li class="gq-card-item${isRestored ? ' gq-card-item--restored' : ''}" data-thread-item="${escapeHtml(t.id)}">
@@ -879,28 +955,28 @@
                   class="gq-card-trigger"
                   data-action="open-thread"
                   data-thread-id="${escapeHtml(t.id)}"
-                  aria-label="${escapeHtml(t.sender)} — ${escapeHtml(t.subject)}, ${escapeHtml(t.time)}"
+                  aria-label="${escapeHtml(t.sender)} — ${escapeHtml(copy.subject)}, ${escapeHtml(copy.time)}"
                 >
                   <span class="gq-card-main">
-                    <span class="gq-card-title">${escapeHtml(t.sender)} — ${escapeHtml(t.subject)}</span>
+                    <span class="gq-card-title">${escapeHtml(t.sender)} — ${escapeHtml(copy.subject)}</span>
                     <span class="gq-card-subline">${escapeHtml(sublineText)}</span>
                   </span>
-                  <time class="gq-card-time">${escapeHtml(t.time)}</time>
+                  <time class="gq-card-time">${escapeHtml(copy.time)}</time>
                 </button>
 
-                ${renderAttachmentChips(t)}
+                ${renderAttachmentChips(t, copy)}
 
-                <div class="gq-quick-actions" role="group" aria-label="Quick actions for ${escapeHtml(t.subject)}">
-                  <button type="button" class="gq-qa-btn" data-action="qa-archive" data-thread-id="${escapeHtml(t.id)}" aria-label="Archive ${escapeHtml(t.subject)}">
+                <div class="gq-quick-actions" role="group" aria-label="${escapeHtml(dict.dock.quickActionsFor(copy.subject))}">
+                  <button type="button" class="gq-qa-btn" data-action="qa-archive" data-thread-id="${escapeHtml(t.id)}" aria-label="${escapeHtml(dict.dock.archive)}: ${escapeHtml(copy.subject)}" title="${escapeHtml(dict.dock.archive)}">
                     ${icon('archive', { small: true })}
                   </button>
-                  <button type="button" class="gq-qa-btn" data-action="qa-snooze" data-thread-id="${escapeHtml(t.id)}" aria-label="Snooze ${escapeHtml(t.subject)}">
+                  <button type="button" class="gq-qa-btn" data-action="qa-snooze" data-thread-id="${escapeHtml(t.id)}" aria-label="${escapeHtml(dict.dock.snooze)}: ${escapeHtml(copy.subject)}" title="${escapeHtml(dict.dock.snooze)}">
                     ${icon('schedule', { small: true })}
                   </button>
-                  <button type="button" class="gq-qa-btn" data-action="qa-toggle-read" data-thread-id="${escapeHtml(t.id)}" aria-label="${escapeHtml(readLabel)}">
+                  <button type="button" class="gq-qa-btn" data-action="qa-toggle-read" data-thread-id="${escapeHtml(t.id)}" aria-label="${escapeHtml(readLabel)}" title="${escapeHtml(t.unread ? dict.dock.markRead : dict.dock.markUnread)}">
                     ${icon(readIcon, { small: true })}
                   </button>
-                  <button type="button" class="gq-qa-btn gq-qa-btn--star" data-action="qa-toggle-star" data-thread-id="${escapeHtml(t.id)}" aria-pressed="${t.starred ? 'true' : 'false'}" aria-label="${t.starred ? 'Remove star from' : 'Star'} ${escapeHtml(t.subject)}">
+                  <button type="button" class="gq-qa-btn gq-qa-btn--star" data-action="qa-toggle-star" data-thread-id="${escapeHtml(t.id)}" aria-pressed="${t.starred ? 'true' : 'false'}" aria-label="${escapeHtml(t.starred ? dict.dock.unkeep : dict.dock.keep)}: ${escapeHtml(copy.subject)}" title="${escapeHtml(t.starred ? dict.dock.unkeep : dict.dock.keep)}">
                     ${icon('star', { small: true, filled: t.starred })}
                   </button>
                 </div>
@@ -914,16 +990,21 @@
   }
 
   function renderReadingHTML(thread) {
+    const dict = tr();
+    const copy = getThreadCopy(thread);
     const activeFileObj =
       state.selectedFile && state.selectedFile.threadId === thread.id
         ? thread.attachments.find((f) => f.name === state.selectedFile.name) || null
         : null;
+    const activeFileMeta =
+      activeFileObj && copy.attachments ? copy.attachments[activeFileObj.name] || { size: '', meta: '' } : null;
 
     const filesHtml = thread.attachments.length
       ? `<div class="gq-file-cards">
           ${thread.attachments
             .map((f) => {
               const active = activeFileObj && activeFileObj.name === f.name;
+              const fMeta = (copy.attachments && copy.attachments[f.name]) || { size: '', meta: '' };
               return `
               <button
                 type="button"
@@ -932,67 +1013,67 @@
                 data-thread-id="${escapeHtml(thread.id)}"
                 data-file-name="${escapeHtml(f.name)}"
                 aria-pressed="${active ? 'true' : 'false'}"
-                aria-label="${escapeHtml(f.name)} (${escapeHtml(f.size)}) — preview attachment"
+                aria-label="${escapeHtml(f.name)} (${escapeHtml(fMeta.size)}) — ${escapeHtml(dict.dock.previewAttachment)}"
               >
                 ${icon(f.icon, { small: true })}
                 <span class="gq-file-card-name">${escapeHtml(f.name)}</span>
-                <span class="gq-file-size">${escapeHtml(f.size)}</span>
+                <span class="gq-file-size">${escapeHtml(fMeta.size)}</span>
               </button>`;
             })
             .join('')}
         </div>`
-      : '<p class="gq-file-empty">No attachments on this thread.</p>';
+      : `<p class="gq-file-empty">${escapeHtml(dict.reading.noAttachments)}</p>`;
 
-    const previewHtml = activeFileObj
+    const previewHtml = activeFileObj && activeFileMeta
       ? `<div class="gq-file-preview-strip" role="status">
           <span><strong>${escapeHtml(activeFileObj.name)}</strong></span>
-          <span class="gq-file-preview-meta">${escapeHtml(activeFileObj.meta)}</span>
+          <span class="gq-file-preview-meta">${escapeHtml(activeFileMeta.meta)}</span>
         </div>`
       : '';
 
     const replyHtml = state.replyOpen
       ? `<form class="gq-reply-bar" data-reply-form>
-          <label class="sr-only" for="gq-reply-input">Quick reply</label>
+          <label class="sr-only" for="gq-reply-input">${escapeHtml(dict.reading.replyLabel)}</label>
           <input
             id="gq-reply-input"
             type="text"
             class="gq-reply-input"
             data-reply-input
             value="${escapeHtml(state.replyDraft)}"
-            placeholder="Write a quick reply to ${escapeHtml(thread.sender)}…"
+            placeholder="${escapeHtml(dict.reading.replyPlaceholder(thread.sender))}"
             autocomplete="off"
           >
-          <button type="button" class="gq-reply-cancel" data-action="cancel-reply">Cancel</button>
-          <button type="submit" class="gq-reply-send">Send</button>
+          <button type="button" class="gq-reply-cancel" data-action="cancel-reply">${escapeHtml(dict.reading.cancel)}</button>
+          <button type="submit" class="gq-reply-send">${escapeHtml(dict.reading.send)}</button>
         </form>`
       : '';
 
     return `
       <div class="gq-reading-view">
         <div class="gq-reading-nav">
-          <button type="button" class="gq-back-btn" data-action="back" aria-label="Back to inbox">
+          <button type="button" class="gq-back-btn" data-action="back" aria-label="${escapeHtml(dict.reading.backAria)}">
             ${icon('arrow_back', { small: true })}
-            <span>Inbox</span>
+            <span>${escapeHtml(dict.reading.back)}</span>
           </button>
-          <span class="gq-card-time">${escapeHtml(thread.time)}</span>
+          <span class="gq-card-time">${escapeHtml(copy.time)}</span>
         </div>
 
         <div class="gq-reading-head">
           <div>
-            <h2 class="gq-reading-title">${escapeHtml(thread.subject)}</h2>
-            <div class="gq-reading-meta"><strong>${escapeHtml(thread.sender)}</strong> · ${escapeHtml(thread.role)}</div>
+            <h2 class="gq-reading-title">${escapeHtml(copy.subject)}</h2>
+            <div class="gq-reading-meta"><strong>${escapeHtml(thread.sender)}</strong> · ${escapeHtml(copy.role)}</div>
           </div>
         </div>
 
         <div class="gq-pinned-grid">
           <div class="gq-pinned-panel">
-            <p class="gq-pinned-label">Pinned File Tray</p>
+            <p class="gq-pinned-label">${escapeHtml(dict.reading.pinnedFiles)}</p>
             ${filesHtml}
           </div>
           <div class="gq-pinned-panel">
-            <p class="gq-pinned-label">Key Decisions</p>
+            <p class="gq-pinned-label">${escapeHtml(dict.reading.keyDecisions)}</p>
             <ul class="gq-decisions-list" role="list">
-              ${thread.decisions.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
+              ${copy.decisions.map((d) => `<li>${escapeHtml(d)}</li>`).join('')}
             </ul>
           </div>
         </div>
@@ -1000,7 +1081,7 @@
         ${previewHtml}
 
         <div class="gq-reading-body">
-          ${thread.body.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+          ${copy.body.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
         </div>
 
         ${replyHtml}
@@ -1022,6 +1103,7 @@
   }
 
   function syncAll(focusSelector) {
+    updateLanguageUI();
     updateThemeUI();
     updateNavUI();
     updateFilterUI();
@@ -1042,9 +1124,9 @@
     }
   }
 
-  function showSnackbar(message, canUndo) {
+  function showSnackbar(payload, canUndo) {
     clearSnackbarTimer();
-    state.snackbar = { message, canUndo: Boolean(canUndo) };
+    state.snackbar = { ...payload, canUndo: Boolean(canUndo) };
     updateDockFeedback();
     snackbarTimer = setTimeout(() => {
       snackbarTimer = null;
@@ -1054,7 +1136,7 @@
   }
 
   // ── Actions ──
-  function snapshotThread(t, label) {
+  function snapshotThread(t, labelKey) {
     return {
       threadId: t.id,
       prevStatus: t.status,
@@ -1064,21 +1146,22 @@
       prevShowInFocusReceded: t.showInFocusReceded,
       prevStarred: t.starred,
       prevUnread: t.unread,
-      prevSnoozedUntil: t.snoozedUntil,
-      label,
+      prevSnoozedStep: t.snoozedStep,
+      labelKey,
     };
   }
 
   function triageThread(kind, threadId) {
+    const dict = tr();
     const target = threadId ? getThreadById(threadId) : getActiveTarget();
     if (!target) return;
+    const copy = getThreadCopy(target);
 
     if (kind === 'archive' || kind === 'snooze') {
-      const detent = SNOOZE_DETENTS[state.snoozeStep];
-      state.history.push(snapshotThread(target, kind === 'archive' ? 'Archived' : 'Snoozed'));
+      state.history.push(snapshotThread(target, kind === 'archive' ? 'archived' : 'snoozed'));
       const wasReceipt = target.quiet;
       target.status = kind === 'archive' ? 'archived' : 'snoozed';
-      target.snoozedUntil = kind === 'snooze' ? detent.snackbarUntil : null;
+      target.snoozedStep = kind === 'snooze' ? state.snoozeStep : null;
       state.openThreadId = null;
       state.whyFocusOpen = false;
       state.selectedFile = null;
@@ -1087,32 +1170,30 @@
       const remaining = getVisibleThreads();
       state.selectedThreadId = remaining[0] ? remaining[0].id : null;
 
-      const msg =
+      const sbPayload =
         kind === 'archive'
-          ? wasReceipt
-            ? 'Receipt archived'
-            : 'Email archived'
-          : `Snoozed until ${detent.snackbarUntil}`;
+          ? { kind: wasReceipt ? 'archived-receipt' : 'archived-email' }
+          : { kind: 'snoozed', snoozeStep: state.snoozeStep };
 
-      showSnackbar(msg, true);
+      showSnackbar(sbPayload, true);
       syncAll();
-      announce(`${msg} — Undo`);
+      announce(`${formatSnackbarMessage(sbPayload)} — ${dict.dock.undo}`);
       return;
     }
 
     if (kind === 'star') {
-      state.history.push(snapshotThread(target, target.starred ? 'Unstarred' : 'Starred'));
+      state.history.push(snapshotThread(target, target.starred ? 'unstarred' : 'starred'));
       target.starred = !target.starred;
       syncAll();
-      announce(target.starred ? `Starred ${target.subject}` : `Removed star from ${target.subject}`);
+      announce(target.starred ? dict.announce.starred(copy.subject) : dict.announce.unstarred(copy.subject));
       return;
     }
 
     if (kind === 'toggle-read') {
-      state.history.push(snapshotThread(target, target.unread ? 'Marked read' : 'Marked unread'));
+      state.history.push(snapshotThread(target, target.unread ? 'markedRead' : 'markedUnread'));
       target.unread = !target.unread;
       syncAll();
-      announce(target.unread ? `Marked unread: ${target.subject}` : `Marked read: ${target.subject}`);
+      announce(target.unread ? dict.announce.markedUnread(copy.subject) : dict.announce.markedRead(copy.subject));
       return;
     }
 
@@ -1123,25 +1204,27 @@
       state.selectedFile = null;
       state.replyOpen = true;
       syncAll('[data-reply-input]');
-      announce(`Replying to ${target.sender}`);
+      announce(dict.announce.replying(target.sender));
     }
   }
 
   function demoteFromFocus(threadId) {
+    const dict = tr();
     const target = getThreadById(threadId);
     if (!target) return;
-    state.history.push(snapshotThread(target, 'Moved out of Focus'));
+    state.history.push(snapshotThread(target, 'movedOutOfFocus'));
     target.bucket = 'other';
     target.urgent = false;
     state.whyFocusOpen = false;
     const remaining = getVisibleThreads();
     state.selectedThreadId = remaining[0] ? remaining[0].id : null;
-    showSnackbar('Moved out of Focus', true);
+    showSnackbar({ kind: 'demoted' }, true);
     syncAll('[data-action="undo"]');
-    announce('Moved out of Focus — Undo');
+    announce(`${dict.snackbars.movedOutOfFocus} — ${dict.dock.undo}`);
   }
 
   function undoLast() {
+    const dict = tr();
     const entry = state.history.pop();
     if (!entry) return;
     const t = getThreadById(entry.threadId);
@@ -1155,11 +1238,12 @@
     t.showInFocusReceded = entry.prevShowInFocusReceded;
     t.starred = entry.prevStarred;
     t.unread = entry.prevUnread;
-    t.snoozedUntil = entry.prevSnoozedUntil;
+    t.snoozedStep = entry.prevSnoozedStep;
     state.selectedThreadId = t.id;
     state.restoredId = t.id;
     syncAll();
-    announce(`Undid ${entry.label.toLowerCase()} · ${t.sender}`);
+    const label = dict.historyLabels[entry.labelKey] || entry.labelKey;
+    announce(dict.announce.undid(label, t.sender));
   }
 
   function resetDemo() {
@@ -1181,13 +1265,13 @@
     const searchInput = appMount.querySelector('[data-search-input]');
     if (searchInput) searchInput.value = '';
     syncAll();
-    announce('Demo reset to Focus inbox');
+    announce(tr().announce.reset);
   }
 
   function setSnoozeStep(nextStep) {
-    state.snoozeStep = ((nextStep % SNOOZE_DETENTS.length) + SNOOZE_DETENTS.length) % SNOOZE_DETENTS.length;
+    state.snoozeStep = ((nextStep % SNOOZE_DETENT_COUNT) + SNOOZE_DETENT_COUNT) % SNOOZE_DETENT_COUNT;
     updateSnoozeUI();
-    announce(`Snooze preset: ${SNOOZE_DETENTS[state.snoozeStep].full}`);
+    announce(tr().announce.snoozePreset(tr().snoozeDetents[state.snoozeStep].full));
   }
 
   function commitCardWithAnimation(threadId, kind) {
@@ -1324,7 +1408,7 @@
     if (Math.abs(dx) > 12) {
       dialDrag.moved = true;
       const offset = Math.round(dx / 26);
-      const clamped = Math.max(0, Math.min(SNOOZE_DETENTS.length - 1, dialDrag.startStep + offset));
+      const clamped = Math.max(0, Math.min(SNOOZE_DETENT_COUNT - 1, dialDrag.startStep + offset));
       if (clamped !== state.snoozeStep) setSnoozeStep(clamped);
     }
   });
@@ -1334,6 +1418,13 @@
     const moved = dialDrag.moved;
     dialDrag = null;
     if (moved) appMount.dataset.skipDialClick = 'true';
+  });
+
+  // ── Studio Language Toggle (visible in Before mode) ──
+  shell.querySelectorAll('.gq-studio-lang-toggle [data-lang-target]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setLang(btn.dataset.langTarget);
+    });
   });
 
   // ── Before / After Studio Toggle ──
@@ -1347,7 +1438,7 @@
       if (afterStage) afterStage.inert = next === 'before';
       if (beforeStage) beforeStage.inert = next !== 'before';
       if (next === 'after') requestAnimationFrame(positionFilterIndicator);
-      announce(next === 'after' ? 'Showing After: Quiet Surface' : 'Showing Before: Legacy Gmail');
+      announce(next === 'after' ? tr().announce.viewAfter : tr().announce.viewBefore);
     });
   });
 
@@ -1363,10 +1454,12 @@
       return;
     }
 
-    if (action === 'set-theme') {
+    if (action === 'set-lang') {
+      setLang(btn.dataset.langTarget);
+    } else if (action === 'set-theme') {
       state.theme = btn.dataset.themeTarget === 'dark' ? 'dark' : 'light';
       updateThemeUI();
-      announce(state.theme === 'dark' ? 'Switched to Dark mode' : 'Switched to Light mode');
+      announce(state.theme === 'dark' ? tr().announce.themeDark : tr().announce.themeLight);
     } else if (action === 'toggle-settings') {
       state.settingsOpen = !state.settingsOpen;
       updateSettingsUI();
@@ -1380,7 +1473,7 @@
       const visible = getVisibleThreads();
       state.selectedThreadId = visible[0] ? visible[0].id : null;
       syncAll();
-      announce(`Opened ${state.nav}`);
+      announce(tr().announce.opened(tr().nav[state.nav] || state.nav));
     } else if (action === 'filter') {
       state.filter = btn.dataset.filterOpt;
       state.whyFocusOpen = false;
@@ -1388,7 +1481,7 @@
       const visible = getVisibleThreads();
       state.selectedThreadId = visible[0] ? visible[0].id : null;
       syncAll();
-      announce(`Filtered to ${state.filter}`);
+      announce(tr().announce.filtered(tr().filters[state.filter] || state.filter));
     } else if (action === 'toggle-why') {
       state.whyFocusOpen = !state.whyFocusOpen;
       updateFilterUI();
@@ -1404,7 +1497,7 @@
       state.selectedFile = null;
       state.replyOpen = false;
       syncAll('[data-action="back"]');
-      announce(`Opened ${t.subject}`);
+      announce(tr().announce.opened(getThreadCopy(t).subject));
     } else if (action === 'open-file') {
       const t = getThreadById(btn.dataset.threadId);
       if (!t) return;
@@ -1414,7 +1507,7 @@
       state.selectedFile = { threadId: t.id, name: btn.dataset.fileName };
       state.replyOpen = false;
       syncAll('[data-action="back"]');
-      announce(`Previewing ${btn.dataset.fileName}`);
+      announce(tr().announce.previewing(btn.dataset.fileName));
     } else if (action === 'toggle-file') {
       const same =
         state.selectedFile &&
@@ -1486,9 +1579,10 @@
     t.replied = true;
     state.replyOpen = false;
     state.replyDraft = '';
-    showSnackbar(`Reply sent to ${t.sender}`, false);
+    const sbPayload = { kind: 'replied', sender: t.sender };
+    showSnackbar(sbPayload, false);
     syncAll('[data-action="back"]');
-    announce(`Reply sent to ${t.sender}`);
+    announce(formatSnackbarMessage(sbPayload));
   });
 
   // Close settings popover on outside click

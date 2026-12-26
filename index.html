@@ -10,11 +10,11 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23FFFFFF' stroke='%23E1DDD5'/%3E%3Cpath d='M7 22V11.5l3.5 2.7V22H7z' fill='%234285F4'/%3E%3Cpath d='M25 22V11.5l-3.5 2.7V22H25z' fill='%2334A853'/%3E%3Cpath d='M21.5 14.2V9.8l3.5-2.6v4.3l-3.5 2.7z' fill='%23FBBC04'/%3E%3Cpath d='M10.5 14.2V9.8L16 14l5.5-4.2v4.4L16 18.4l-5.5-4.2z' fill='%23EA4335'/%3E%3Cpath d='M7 11.5V7.2l3.5 2.6v4.4L7 11.5z' fill='%23C5221F'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Roboto:wght@400;500;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&family=Roboto:wght@400;500;700&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a href="#gmail-quiet" class="skip-link">Skip to Gmail Quiet prototype</a>
+  <a href="#gmail-quiet" class="skip-link" data-i18n="skipLink">Skip to Gmail Quiet prototype</a>
 
   <main id="main" class="gq-studio">
     <section id="gmail-quiet" class="gq-shell" data-view="after" aria-label="Gmail Quiet interactive prototype">
@@ -22,17 +22,24 @@
       <!-- Minimal Top Studio Control Bar -->
       <header class="gq-studio-bar">
         <div class="gq-studio-left">
-          <span class="gq-studio-label">Gmail Quiet · Material 3 Tactile Study</span>
-          <button type="button" class="gq-reset-btn" id="gq-global-reset" hidden>Reset demo</button>
+          <span class="gq-studio-label" data-i18n="studioLabel">Gmail Quiet · Material 3 Tactile Study</span>
+          <button type="button" class="gq-reset-btn" id="gq-global-reset" data-i18n="resetDemo" hidden>Reset demo</button>
         </div>
 
-        <div class="gq-mode-toggle" role="group" aria-label="Compare Quiet Surface and Legacy Gmail">
-          <button type="button" class="gq-mode-btn" data-view-target="after" aria-pressed="true">
-            After: Quiet Surface
-          </button>
-          <button type="button" class="gq-mode-btn" data-view-target="before" aria-pressed="false">
-            Before: Legacy Gmail
-          </button>
+        <div class="gq-studio-controls">
+          <div class="gq-lang-toggle gq-studio-lang-toggle" role="group" aria-label="Language" data-i18n-aria="langGroupLabel">
+            <button type="button" class="gq-lang-btn" data-lang-target="en" aria-pressed="true" aria-label="Switch language to English">EN</button>
+            <button type="button" class="gq-lang-btn" data-lang-target="zh" aria-pressed="false" aria-label="切換語言為繁體中文">繁中</button>
+          </div>
+
+          <div class="gq-mode-toggle" role="group" aria-label="Compare Quiet Surface and Legacy Gmail" data-i18n-aria="modeGroupLabel">
+            <button type="button" class="gq-mode-btn" data-view-target="after" data-i18n="modeAfter" aria-pressed="true">
+              After: Quiet Surface
+            </button>
+            <button type="button" class="gq-mode-btn" data-view-target="before" data-i18n="modeBefore" aria-pressed="false">
+              Before: Legacy Gmail
+            </button>
+          </div>
         </div>
       </header>
 
@@ -53,7 +60,7 @@
               <span class="gq-mac-dot gq-mac-dot--max"></span>
             </div>
             <div class="gq-legacy-url" aria-hidden="true">mail.google.com/mail/u/0/#inbox</div>
-            <span class="gq-legacy-badge">Classic Inbox · Uniform Density</span>
+            <span class="gq-legacy-badge" data-i18n="legacy.badge">Classic Inbox · Uniform Density</span>
           </div>
 
           <div class="gq-legacy-topbar" aria-hidden="true">
@@ -74,7 +81,7 @@
                   <circle cx="11" cy="11" r="7"></circle>
                   <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
                 </svg>
-                <span>Search mail</span>
+                <span data-i18n="legacy.search">Search in mail</span>
               </span>
               <svg class="gq-legacy-filter-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="4" y1="7" x2="20" y2="7"></line>
@@ -100,7 +107,7 @@
                   <path d="M12 20h9"></path>
                   <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
                 </svg>
-                <span>Compose</span>
+                <span data-i18n="legacy.compose">Compose</span>
               </div>
               <div class="gq-legacy-nav-item gq-legacy-nav-item--active">
                 <span class="gq-legacy-nav-label">
@@ -108,7 +115,7 @@
                     <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
                     <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
                   </svg>
-                  <span>Inbox</span>
+                  <span data-i18n="legacy.nav.inbox">Inbox</span>
                 </span>
                 <span class="gq-legacy-nav-count">1,428</span>
               </div>
@@ -117,7 +124,7 @@
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                   </svg>
-                  <span>Starred</span>
+                  <span data-i18n="legacy.nav.starred">Starred</span>
                 </span>
               </div>
               <div class="gq-legacy-nav-item">
@@ -126,7 +133,7 @@
                     <circle cx="12" cy="12" r="9"></circle>
                     <polyline points="12 7 12 12 15.5 14"></polyline>
                   </svg>
-                  <span>Snoozed</span>
+                  <span data-i18n="legacy.nav.snoozed">Snoozed</span>
                 </span>
               </div>
               <div class="gq-legacy-nav-item">
@@ -135,7 +142,7 @@
                     <line x1="22" y1="2" x2="11" y2="13"></line>
                     <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
                   </svg>
-                  <span>Sent</span>
+                  <span data-i18n="legacy.nav.sent">Sent</span>
                 </span>
               </div>
             </aside>
@@ -150,7 +157,7 @@
                   <span class="gq-m3-icon gq-legacy-icon" aria-hidden="true"><span class="material-symbols-rounded">refresh</span><svg class="gq-m3-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0 2 5.3"/><polyline points="20 5 20 11 14 11"/></svg></span>
                   <span class="gq-m3-icon gq-legacy-icon" aria-hidden="true"><span class="material-symbols-rounded">more_vert</span><svg class="gq-m3-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6" r="1.65" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.65" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="1.65" fill="currentColor" stroke="none"/></svg></span>
                 </span>
-                <span class="gq-legacy-toolbar-right">1–10 of 1,428 &nbsp; ‹ &nbsp; ›</span>
+                <span class="gq-legacy-toolbar-right"><span data-i18n="legacy.pagination">1–10 of 1,428</span> &nbsp; ‹ &nbsp; ›</span>
               </div>
 
               <div class="gq-legacy-tabs" aria-hidden="true">
@@ -159,14 +166,14 @@
                     <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
                     <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
                   </svg>
-                  <span>Primary</span>
+                  <span data-i18n="legacy.tabs.primary">Primary</span>
                 </div>
                 <div class="gq-legacy-tab">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
                     <line x1="7" y1="7" x2="7.01" y2="7"></line>
                   </svg>
-                  <span>Promotions</span>
+                  <span data-i18n="legacy.tabs.promotions">Promotions</span>
                 </div>
                 <div class="gq-legacy-tab">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -175,7 +182,7 @@
                     <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
                     <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
                   </svg>
-                  <span>Social</span>
+                  <span data-i18n="legacy.tabs.social">Social</span>
                 </div>
               </div>
 
@@ -243,8 +250,8 @@
               </ul>
 
               <div class="gq-legacy-footer" aria-hidden="true">
-                <span>4.8 GB of 15 GB used</span>
-                <span class="gq-legacy-footer-links">Terms · Privacy · Program Policies</span>
+                <span data-i18n="legacy.footerUsage">4.8 GB of 15 GB used</span>
+                <span class="gq-legacy-footer-links" data-i18n="legacy.footerLinks">Terms · Privacy · Program Policies</span>
               </div>
             </div>
           </div>
@@ -253,15 +260,16 @@
 
       <!-- Minimal Studio Footer -->
       <footer class="gq-studio-footer">
-        <p class="gq-caption-after">Drag right to Archive · Drag left to Snooze · Click any card to read · Keys E / S / K / R / Z</p>
-        <p class="gq-caption-before">Classic Gmail view — switch to 'After: Quiet Surface' to test Material 3 tonal hierarchy, swipe gestures, and tactile controls.</p>
-        <a href="https://tomastw.github.io/portfolio_0.1/" target="_blank" rel="noopener noreferrer" class="gq-footer-link">Back to Portfolio</a>
+        <p class="gq-caption-after" data-i18n="captionAfter">Drag right to Archive · Drag left to Snooze · Click any card to read · Keys E / S / K / R / Z</p>
+        <p class="gq-caption-before" data-i18n="captionBefore">Classic Gmail view — switch to 'After: Quiet Surface' to test Material 3 tonal hierarchy, swipe gestures, and tactile controls.</p>
+        <a href="https://tomastw.github.io/portfolio_0.1/" target="_blank" rel="noopener noreferrer" class="gq-footer-link" data-i18n="backToPortfolio">Back to Portfolio</a>
       </footer>
 
       <div id="gq-live-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     </section>
   </main>
 
+  <script defer src="translations.js"></script>
   <script defer src="app.js"></script>
 </body>
 </html>
