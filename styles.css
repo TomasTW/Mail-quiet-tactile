@@ -999,6 +999,29 @@
     }
   }
 
+  .gq-quiet-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 2px 0 -4px;
+    padding: 0 4px;
+    font-family: var(--md-ref-typeface-brand);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    color: var(--md-sys-color-on-surface-variant);
+    user-select: none;
+  }
+
+  .gq-quiet-divider::after {
+    content: "";
+    flex: 1 1 auto;
+    height: 1px;
+    background: var(--md-sys-color-outline-variant);
+    opacity: 0.75;
+  }
+
   .gq-swipe-wrap {
     position: relative;
     border-radius: 18px;
@@ -1956,7 +1979,9 @@
   }
 
   .gq-legacy-menu {
-    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     color: #5F6368;
     line-height: 1;
   }
@@ -2086,6 +2111,33 @@
     border-bottom: 1px solid #ECEFF4;
     font-size: 11.5px;
     color: #5F6368;
+  }
+
+  .gq-legacy-toolbar-left,
+  .gq-legacy-toolbar-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .gq-legacy-select-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .gq-legacy-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .gq-legacy-icon .material-symbols-rounded {
+    font-size: 18px;
+  }
+
+  .gq-legacy-icon .gq-m3-svg {
+    width: 17px;
+    height: 17px;
   }
 
   .gq-legacy-tabs {

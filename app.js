@@ -843,8 +843,13 @@
         </div>`;
     }
 
+    let insertedQuietDivider = false;
     const items = visible
       .map((t) => {
+        const dividerHtml =
+          state.nav === 'inbox' && state.filter === 'focus' && t.quiet && !insertedQuietDivider
+            ? ((insertedQuietDivider = true), '<li class="gq-quiet-divider"><span>Quietly filed below</span></li>')
+            : '';
         const isElevated = !t.quiet;
         const isSelected = activeTarget && activeTarget.id === t.id && !t.quiet;
         const isRestored = state.restoredId === t.id;
@@ -860,7 +865,7 @@
         const readLabel = t.unread ? `Mark as read: ${t.subject}` : `Mark as unread: ${t.subject}`;
         const sublineText = t.status === 'snoozed' && t.snoozedUntil ? `Snoozed until ${t.snoozedUntil} · ${t.subline}` : t.subline;
 
-        return `
+        return `${dividerHtml}
           <li class="gq-card-item${isRestored ? ' gq-card-item--restored' : ''}" data-thread-item="${escapeHtml(t.id)}">
             <div class="gq-swipe-wrap" data-swipe-wrap="${escapeHtml(t.id)}">
               <div class="gq-swipe-bg" aria-hidden="true">
