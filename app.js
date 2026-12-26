@@ -92,9 +92,9 @@
   }
 
   const SNOOZE_DETENTS = [
-    { short: '4 PM', full: 'Today 4:00 PM' },
-    { short: 'Tom. 9 AM', full: 'Tomorrow 9:00 AM' },
-    { short: 'Mon 9 AM', full: 'Next Mon 9:00 AM' },
+    { label: 'Later Today', short: '4 PM', full: 'Later Today (4:00 PM)' },
+    { label: 'Tomorrow', short: 'Tom. 9 AM', full: 'Tomorrow (9:00 AM)' },
+    { label: 'Next Week', short: 'Mon 9 AM', full: 'Next Week (Mon 9:00 AM)' },
   ];
 
   const INITIAL_THREADS = [
@@ -172,6 +172,7 @@
       bucket: 'receipt',
       urgent: false,
       quiet: true,
+      quietTag: 'Receipt',
       attachments: [],
       decisions: [
         'Paid $15.00 · Auto-filed to Receipts',
@@ -192,6 +193,7 @@
       bucket: 'receipt',
       urgent: false,
       quiet: true,
+      quietTag: 'Receipt',
       attachments: [],
       decisions: [
         'Order W904218 · Arriving Friday',
@@ -200,6 +202,90 @@
       body: [
         'We received your order W904218 for one USB-C Woven Charge Cable (2 m). Standard delivery is estimated for Friday.',
         'Stored quietly below your priority threads for reference when you need it.',
+      ],
+    },
+    {
+      id: 'fedex-delivery',
+      sender: 'FedEx Delivery',
+      role: 'Shipment Update',
+      subject: 'Out for delivery: Package #7849-2210',
+      snippet: 'Scheduled to arrive today before 5:00 PM at front desk.',
+      time: '10:21 AM',
+      bucket: 'other',
+      urgent: false,
+      quiet: true,
+      quietTag: 'Delivery',
+      attachments: [],
+      decisions: [
+        'Estimated arrival: Today before 5:00 PM',
+        'No signature required',
+      ],
+      body: [
+        'Package #7849-2210 is out for delivery and scheduled to arrive at the front desk before 5:00 PM today.',
+        'Filed out of Focus so shipping updates stay easy to find in All without interrupting priority work.',
+      ],
+    },
+    {
+      id: 'ux-weekly',
+      sender: 'UX Weekly',
+      role: 'Newsletter',
+      subject: 'Issue #214: Designing calmer interfaces at scale',
+      snippet: 'Plus 8 case studies on typography, motion, and grid systems.',
+      time: '10:18 AM',
+      bucket: 'other',
+      urgent: false,
+      quiet: true,
+      quietTag: 'Newsletter',
+      attachments: [],
+      decisions: [
+        'Weekly reading · Saved in All',
+        'No action required',
+      ],
+      body: [
+        'This week’s issue explores calm hierarchy, restrained color roles, and tactile micro-interactions across everyday productivity tools.',
+        'Newsletters stay tucked into All so you can read them on your own schedule.',
+      ],
+    },
+    {
+      id: 'calendar-sync',
+      sender: 'Google Calendar',
+      role: 'Calendar Reminder',
+      subject: 'Reminder: Weekly Design Sync @ 11:00 AM',
+      snippet: 'Video call link and agenda notes attached for attendees.',
+      time: '8:30 AM',
+      bucket: 'other',
+      urgent: false,
+      quiet: true,
+      quietTag: 'Calendar',
+      attachments: [],
+      decisions: [
+        'Starts at 11:00 AM today',
+        'Agenda shared with design team',
+      ],
+      body: [
+        'Weekly Design Sync starts at 11:00 AM with the shared agenda and video link ready in the invite.',
+        'Grouped calmly inside All so reminders remain searchable without crowding Focus.',
+      ],
+    },
+    {
+      id: 'figma-comment',
+      sender: 'Figma',
+      role: 'Comment Notification',
+      subject: 'Elena Rostova commented on Quiet Surface Exploration',
+      snippet: '“Spacing around the bottom bar feels much cleaner now.”',
+      time: 'Yesterday',
+      bucket: 'other',
+      urgent: false,
+      quiet: true,
+      quietTag: 'Update',
+      attachments: [],
+      decisions: [
+        'Positive feedback on bottom bar spacing',
+        'No reply required',
+      ],
+      body: [
+        'Elena left a quick note on the Quiet Surface Exploration frame: “Spacing around the bottom bar feels much cleaner now.”',
+        'App notifications stay visually quiet in All until you are ready to review them.',
       ],
     },
   ];
@@ -229,7 +315,10 @@
     history: [],
     statusMessage: '',
     lastAction: null,
+    snackbar: null,
   };
+
+  let snackbarTimer = null;
 
   const mobileMq = window.matchMedia('(max-width: 767px)');
 
@@ -254,13 +343,17 @@
     return state.threads.find((t) => t.id === id) || null;
   }
 
-  function getVisibleThreads() {
+  function getThreadsForFilter(filterName) {
     return state.threads.filter((t) => {
       if (t.status !== 'inbox') return false;
-      if (state.filter === 'focus') return t.bucket === 'focus' || t.bucket === 'receipt';
-      if (state.filter === 'waiting') return t.bucket === 'waiting';
+      if (filterName === 'focus') return t.bucket === 'focus' || t.bucket === 'receipt';
+      if (filterName === 'waiting') return t.bucket === 'waiting';
       return true;
     });
+  }
+
+  function getVisibleThreads() {
+    return getThreadsForFilter(state.filter);
   }
 
   function getActiveTargetThread() {
@@ -415,7 +508,7 @@
                   <span class="gq-row-trigger-main">
                     <span class="gq-sender">${escapeHtml(t.sender)}</span>
                     <span class="gq-subject">${escapeHtml(t.subject)}</span>
-                    <span class="gq-quiet-tag">Receipt</span>
+                    <span class="gq-quiet-tag">${escapeHtml(t.quietTag || 'Receipt')}</span>
                   </span>
                   <time class="gq-time">${escapeHtml(t.time)}</time>
                 </button>
@@ -591,15 +684,25 @@
       ? `<button type="button" class="gq-back-btn" data-gq-action="back">${renderM3Icon('arrow_back')}<span>Inbox</span></button>`
       : `<span class="gq-stream-heading">${escapeHtml(heading)}</span>`;
 
+    const focusCount = getThreadsForFilter('focus').length;
+    const allCount = getThreadsForFilter('all').length;
+    const waitingCount = getThreadsForFilter('waiting').length;
+
     return `
       <div class="gq-canvas-topbar">
         <div class="gq-canvas-left">${leftHtml}</div>
 
         <div class="gq-detent-switch" role="group" aria-label="Inbox filter mode">
           <span class="gq-detent-thumb" aria-hidden="true"></span>
-          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="focus" aria-pressed="${state.filter === 'focus'}">Focus</button>
-          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="all" aria-pressed="${state.filter === 'all'}">All</button>
-          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="waiting" aria-pressed="${state.filter === 'waiting'}">Waiting</button>
+          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="focus" aria-pressed="${state.filter === 'focus'}">
+            <span>Focus</span><span class="gq-detent-count">${focusCount}</span>
+          </button>
+          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="all" aria-pressed="${state.filter === 'all'}">
+            <span>All</span><span class="gq-detent-count">${allCount}</span>
+          </button>
+          <button type="button" class="gq-detent-btn" data-gq-action="filter" data-filter-opt="waiting" aria-pressed="${state.filter === 'waiting'}">
+            <span>Waiting</span><span class="gq-detent-count">${waitingCount}</span>
+          </button>
         </div>
 
         <span class="gq-stream-status">${escapeHtml(statusText)}</span>
@@ -611,6 +714,17 @@
     const detent = SNOOZE_DETENTS[state.snoozeStep];
     const target = getActiveTargetThread();
     const disabledAttr = target ? '' : ' disabled';
+
+    const chipsHtml = SNOOZE_DETENTS.map(
+      (d, idx) => `
+      <button
+        type="button"
+        class="gq-snooze-chip"
+        data-gq-action="set-snooze-step"
+        data-snooze-idx="${idx}"
+        aria-pressed="${state.snoozeStep === idx}"
+      >${escapeHtml(d.label)}</button>`
+    ).join('');
 
     return `
       <div class="gq-triage-wrap">
@@ -624,7 +738,7 @@
           <button type="button" class="gq-triage-btn" data-gq-action="snooze" data-active="${state.lastAction === 'snooze'}"${disabledAttr}>
             ${renderM3Icon('schedule')}
             <span>Snooze</span>
-            <span class="gq-kbd">${escapeHtml(detent.short)}</span>
+            <span class="gq-kbd" aria-hidden="true">S</span>
           </button>
 
           <span class="gq-triage-sep" aria-hidden="true"></span>
@@ -645,10 +759,7 @@
                 <span class="gq-dial-needle"></span>
               </span>
             </button>
-            <div class="gq-dial-readout" aria-hidden="true">
-              <span class="gq-dial-label">Snooze Dial</span>
-              <span class="gq-dial-value">${escapeHtml(detent.short)}</span>
-            </div>
+            <div class="gq-snooze-chips" role="group" aria-label="Snooze time presets">${chipsHtml}</div>
           </div>
 
           <span class="gq-triage-sep" aria-hidden="true"></span>
@@ -665,6 +776,21 @@
             <span class="gq-kbd" aria-hidden="true">R</span>
           </button>
         </div>
+      </div>
+    `;
+  }
+
+  function renderSnackbarHTML(surfaceKey) {
+    if (!state.snackbar) return '';
+    const roleAttr = surfaceKey === 'dark' || (mobileMq.matches && state.mobileTheme === 'light') ? ' role="status"' : '';
+    const undoHtml = state.snackbar.canUndo
+      ? '<button type="button" class="gq-snackbar-undo" data-gq-action="undo">Undo</button>'
+      : '';
+    return `
+      <div class="gq-snackbar"${roleAttr}>
+        <span class="gq-snackbar-text">${escapeHtml(state.snackbar.message)}</span>
+        ${undoHtml}
+        <button type="button" class="gq-snackbar-dismiss" data-gq-action="dismiss-snackbar" aria-label="Dismiss notification">✕</button>
       </div>
     `;
   }
@@ -732,6 +858,7 @@
           ${renderCanvasTopbarHTML(openThread)}
           ${bodyHtml}
           ${renderTriageBarHTML()}
+          ${renderSnackbarHTML(surfaceKey)}
         </div>
       </div>
     `;
@@ -815,6 +942,29 @@
     announce(state.selectedFile ? `Showing details for ${fileName}` : `Closed preview for ${fileName}`);
   }
 
+  function clearSnackbarTimer() {
+    if (snackbarTimer) {
+      clearTimeout(snackbarTimer);
+      snackbarTimer = null;
+    }
+  }
+
+  function showSnackbar(message, canUndo) {
+    clearSnackbarTimer();
+    state.snackbar = { message, canUndo: Boolean(canUndo) };
+    snackbarTimer = setTimeout(() => {
+      snackbarTimer = null;
+      state.snackbar = null;
+      afterStage.querySelectorAll('.gq-snackbar').forEach((el) => el.remove());
+    }, 6500);
+  }
+
+  function dismissSnackbar() {
+    clearSnackbarTimer();
+    state.snackbar = null;
+    afterStage.querySelectorAll('.gq-snackbar').forEach((el) => el.remove());
+  }
+
   function triageThread(kind) {
     const target = getActiveTargetThread();
     if (!target) return;
@@ -841,10 +991,21 @@
           ? `Archived · ${target.sender}`
           : `Snoozed until ${detent.full} · ${target.sender}`;
 
+      showSnackbar(
+        kind === 'archive'
+          ? 'Email archived'
+          : `Email snoozed for ${detent.label}`,
+        true
+      );
+
       const remaining = getVisibleThreads();
       state.selectedThreadId = remaining[0] ? remaining[0].id : null;
       renderSurfaces(remaining.length === 0 ? '[data-gq-action="undo"]' : null);
-      announce(state.statusMessage);
+      announce(
+        kind === 'snooze'
+          ? `Email snoozed for ${detent.label} — Undo`
+          : 'Email archived — Undo'
+      );
       return;
     }
 
@@ -861,6 +1022,7 @@
       state.statusMessage = target.kept
         ? `Kept in Focus · ${target.sender}`
         : `Removed Keep mark · ${target.sender}`;
+      showSnackbar(target.kept ? 'Kept in Focus' : 'Removed Keep mark', true);
       renderSurfaces();
       announce(state.statusMessage);
       return;
@@ -900,6 +1062,8 @@
     if (!entry) return;
     const thread = getThreadById(entry.threadId);
     if (!thread) return;
+    clearSnackbarTimer();
+    state.snackbar = null;
     thread.status = entry.prevStatus;
     thread.kept = entry.prevKept;
     thread.snoozedUntil = entry.prevSnoozedUntil;
@@ -911,6 +1075,8 @@
   }
 
   function resetDemo() {
+    clearSnackbarTimer();
+    state.snackbar = null;
     state.threads = cloneThreads();
     state.history = [];
     state.filter = 'focus';
@@ -926,12 +1092,39 @@
     announce('Demo reset to default Focus inbox');
   }
 
-  function setSnoozeStep(nextStep, focusDial) {
+  function setSnoozeStep(nextStep, focusTarget) {
     state.snoozeStep = ((nextStep % SNOOZE_DETENTS.length) + SNOOZE_DETENTS.length) % SNOOZE_DETENTS.length;
     const detent = SNOOZE_DETENTS[state.snoozeStep];
-    state.statusMessage = `Snooze dial · ${detent.full}`;
-    renderSurfaces(focusDial ? '[data-gq-action="cycle-dial"]' : null);
-    announce(`Snooze dial set to ${detent.full}`);
+    state.statusMessage = `Snooze · ${detent.full}`;
+
+    // Update in place across both surfaces so the CSS spring rotation animates smoothly
+    frame.dataset.snoozeStep = String(state.snoozeStep);
+    afterStage.querySelectorAll('.gq-dial-btn').forEach((btn) => {
+      btn.setAttribute(
+        'aria-label',
+        `Rotary snooze dial: ${detent.full}. Click, drag, or use arrow keys to switch detent.`
+      );
+      btn.querySelectorAll('.gq-dial-ticks line').forEach((line, idx) => {
+        line.classList.toggle('gq-dial-tick--active', idx === state.snoozeStep);
+      });
+    });
+    afterStage.querySelectorAll('.gq-snooze-chip').forEach((chip) => {
+      chip.setAttribute('aria-pressed', String(Number(chip.dataset.snoozeIdx) === state.snoozeStep));
+    });
+    afterStage.querySelectorAll('.gq-stream-status').forEach((el) => {
+      el.textContent = state.statusMessage;
+    });
+
+    if (focusTarget === 'dial' || focusTarget === true) {
+      const target = getInteractiveSurface().querySelector('[data-gq-action="cycle-dial"]');
+      if (target) target.focus();
+    } else if (focusTarget === 'chip') {
+      const target = getInteractiveSurface().querySelector(
+        `[data-gq-action="set-snooze-step"][data-snooze-idx="${state.snoozeStep}"]`
+      );
+      if (target) target.focus();
+    }
+    announce(`Snooze preset set to ${detent.full}`);
   }
 
   // ── 1. Top-Right Before / After Toggle ──
@@ -1038,7 +1231,7 @@
       const offset = Math.round(dx / 28);
       const clamped = Math.max(0, Math.min(SNOOZE_DETENTS.length - 1, dialDrag.startStep + offset));
       if (clamped !== state.snoozeStep) {
-        setSnoozeStep(clamped, false);
+        setSnoozeStep(clamped, null);
       }
     }
   });
@@ -1076,7 +1269,11 @@
         delete afterStage.dataset.skipNextDialClick;
         return;
       }
-      setSnoozeStep(state.snoozeStep + 1, true);
+      setSnoozeStep(state.snoozeStep + 1, 'dial');
+    } else if (action === 'set-snooze-step') {
+      setSnoozeStep(Number(btn.dataset.snoozeIdx), 'chip');
+    } else if (action === 'dismiss-snackbar') {
+      dismissSnackbar();
     } else if (action === 'cancel-reply') {
       state.replyOpen = false;
       state.replyDraft = '';
@@ -1107,10 +1304,10 @@
   afterStage.addEventListener('keydown', (e) => {
     if (e.target.closest('[data-gq-action="cycle-dial"]')) {
       if (e.key === 'ArrowLeft') {
-        setSnoozeStep(state.snoozeStep - 1, true);
+        setSnoozeStep(state.snoozeStep - 1, 'dial');
         e.preventDefault();
       } else if (e.key === 'ArrowRight') {
-        setSnoozeStep(state.snoozeStep + 1, true);
+        setSnoozeStep(state.snoozeStep + 1, 'dial');
         e.preventDefault();
       }
     }
@@ -1120,7 +1317,7 @@
     globalResetBtn.addEventListener('click', resetDemo);
   }
 
-  // ── 5. Keyboard Shortcuts (E / S / K / R / Esc) ──
+  // ── 5. Keyboard Shortcuts (E / S / K / R / Z / Esc) ──
   window.addEventListener('keydown', (e) => {
     if (state.view !== 'after') return;
     const tag = (e.target && e.target.tagName) || '';
@@ -1154,6 +1351,9 @@
       e.preventDefault();
     } else if (key === 'r') {
       triageThread('reply');
+      e.preventDefault();
+    } else if (key === 'z') {
+      undoLast();
       e.preventDefault();
     }
   });
