@@ -253,7 +253,11 @@
     restoredId: null,
   };
 
+  const SNACKBAR_DURATION_MS = 8000;
   let snackbarTimer = null;
+  let snackbarRemainingMs = 0;
+  let snackbarStartedAt = 0;
+  let snackbarPaused = false;
   let suppressClickUntil = 0;
 
   function tr() {
@@ -1116,7 +1120,7 @@
     syncGlobalReset();
   }
 
-  // ── Snackbar Helper ──
+  // ── Snackbar Helper (8s auto-dismiss, pauses on hover/focus) ──
   function clearSnackbarTimer() {
     if (snackbarTimer) {
       clearTimeout(snackbarTimer);
@@ -1124,15 +1128,46 @@
     }
   }
 
-  function showSnackbar(payload, canUndo) {
+  function scheduleSnackbarDismiss(ms) {
     clearSnackbarTimer();
-    state.snackbar = { ...payload, canUndo: Boolean(canUndo) };
-    updateDockFeedback();
+    const delay = Math.max(0, ms);
+    snackbarRemainingMs = delay;
+    snackbarStartedAt = Date.now();
     snackbarTimer = setTimeout(() => {
       snackbarTimer = null;
+      snackbarRemainingMs = 0;
+      snackbarPaused = false;
       state.snackbar = null;
       updateDockFeedback();
-    }, 6500);
+    }, delay);
+  }
+
+  function pauseSnackbarTimer() {
+    if (!state.snackbar || snackbarPaused) return;
+    const elapsed = snackbarTimer ? Date.now() - snackbarStartedAt : 0;
+    snackbarRemainingMs = Math.max(1500, snackbarRemainingMs - elapsed);
+    snackbarPaused = true;
+    clearSnackbarTimer();
+  }
+
+  function resumeSnackbarTimer() {
+    if (!state.snackbar || !snackbarPaused) return;
+    snackbarPaused = false;
+    scheduleSnackbarDismiss(snackbarRemainingMs);
+  }
+
+  function showSnackbar(payload, canUndo) {
+    clearSnackbarTimer();
+    snackbarPaused = false;
+    snackbarRemainingMs = SNACKBAR_DURATION_MS;
+    state.snackbar = { ...payload, canUndo: Boolean(canUndo) };
+    updateDockFeedback();
+    const snackbarEl = appMount.querySelector('.gq-snackbar');
+    if (snackbarEl && snackbarEl.matches(':hover')) {
+      snackbarPaused = true;
+      return;
+    }
+    scheduleSnackbarDismiss(SNACKBAR_DURATION_MS);
   }
 
   // ── Actions ──
@@ -1230,6 +1265,8 @@
     const t = getThreadById(entry.threadId);
     if (!t) return;
     clearSnackbarTimer();
+    snackbarPaused = false;
+    snackbarRemainingMs = 0;
     state.snackbar = null;
     t.status = entry.prevStatus;
     t.bucket = entry.prevBucket;
@@ -1248,6 +1285,8 @@
 
   function resetDemo() {
     clearSnackbarTimer();
+    snackbarPaused = false;
+    snackbarRemainingMs = 0;
     state.snackbar = null;
     state.threads = cloneThreads();
     state.history = [];
@@ -1671,6 +1710,39 @@
 
   // ── Init ──
   renderShellOnce();
+  const dockFeedbackSlot = appMount.querySelector('[data-dock-feedback]');
+  if (dockFeedbackSlot) {
+    dockFeedbackSlot.addEventListener('mouseover', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.gq-snackbar')) {
+        pauseSnackbarTimer();
+      }
+    });
+    dockFeedbackSlot.addEventListener('mouseout', (e) => {
+      if (
+        e.target &&
+        e.target.closest &&
+        e.target.closest('.gq-snackbar') &&
+        !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.gq-snackbar'))
+      ) {
+        resumeSnackbarTimer();
+      }
+    });
+    dockFeedbackSlot.addEventListener('focusin', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.gq-snackbar')) {
+        pauseSnackbarTimer();
+      }
+    });
+    dockFeedbackSlot.addEventListener('focusout', (e) => {
+      if (
+        e.target &&
+        e.target.closest &&
+        e.target.closest('.gq-snackbar') &&
+        !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.gq-snackbar'))
+      ) {
+        resumeSnackbarTimer();
+      }
+    });
+  }
   syncAll();
   setTimeout(positionFilterIndicator, 60);
 })();

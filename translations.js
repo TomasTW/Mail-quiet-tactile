@@ -298,18 +298,6 @@ window.GMAIL_QUIET_I18N = {
       footerLinks: 'Terms · Privacy · Program Policies',
       rows: [
         {
-          sender: 'FedEx Delivery',
-          subject: 'Out for delivery: Package #7849-2210',
-          snippet: '— Scheduled to arrive today before 5:00 PM at front desk...',
-          date: '10:21 AM',
-        },
-        {
-          sender: 'UX Weekly',
-          subject: 'Issue #214: Designing calmer interfaces at scale',
-          snippet: '— Plus 8 case studies on typography, motion, and grid systems...',
-          date: '10:18 AM',
-        },
-        {
           sender: 'Elena Rostova',
           subject: 'Urgent: Q1 Product Roadmap',
           snippet: '— Attached Q1_Roadmap.pdf and Product Deck — ready for sign-off before 3 PM...',
@@ -322,10 +310,28 @@ window.GMAIL_QUIET_I18N = {
           date: '10:42 AM',
         },
         {
+          sender: 'FedEx Delivery',
+          subject: 'Out for delivery: Package #7849-2210',
+          snippet: '— Scheduled to arrive today before 5:00 PM at front desk...',
+          date: '10:21 AM',
+        },
+        {
+          sender: 'UX Weekly',
+          subject: 'Issue #214: Designing calmer interfaces at scale',
+          snippet: '— Plus 8 case studies on typography, motion, and grid systems...',
+          date: '10:18 AM',
+        },
+        {
           sender: 'Acme Billing',
           subject: 'Invoice #4821-904 · December Workspace Plan',
           snippet: '— Amount paid: $15.00 USD · Receipt attached for your records...',
           date: '9:48 AM',
+        },
+        {
+          sender: 'Google Calendar',
+          subject: 'Reminder: Weekly Design Sync @ 11:00 AM',
+          snippet: '— Video call link and agenda notes attached for attendees...',
+          date: '8:30 AM',
         },
         {
           sender: 'Apple Store',
@@ -338,12 +344,6 @@ window.GMAIL_QUIET_I18N = {
           subject: 'Print Packaging Proofs — Final Bleed Check',
           snippet: '— Uploaded round-three dieline and waiting on matte paper stock...',
           date: 'Yesterday',
-        },
-        {
-          sender: 'Google Calendar',
-          subject: 'Reminder: Weekly Design Sync @ 11:00 AM',
-          snippet: '— Video call link and agenda notes attached for attendees...',
-          date: '8:30 AM',
         },
         {
           sender: 'GitHub',
@@ -656,18 +656,6 @@ window.GMAIL_QUIET_I18N = {
       footerLinks: '條款 · 隱私權 · 計畫政策',
       rows: [
         {
-          sender: 'FedEx Delivery',
-          subject: '配送中：包裹 #7849-2210',
-          snippet: '— 預計今日下午 5:00 前送達櫃台...',
-          date: '上午 10:21',
-        },
-        {
-          sender: 'UX Weekly',
-          subject: '第 214 期：大規模設計更安靜的介面',
-          snippet: '— 收錄 8 篇排版、動態與格線系統案例研究...',
-          date: '上午 10:18',
-        },
-        {
           sender: 'Elena Rostova',
           subject: '緊急：Q1 產品路線圖與確認',
           snippet: '— 已附上 Q1_Roadmap.pdf 與 Product Deck，請於下午 3 點前確認...',
@@ -680,10 +668,28 @@ window.GMAIL_QUIET_I18N = {
           date: '上午 10:42',
         },
         {
+          sender: 'FedEx Delivery',
+          subject: '配送中：包裹 #7849-2210',
+          snippet: '— 預計今日下午 5:00 前送達櫃台...',
+          date: '上午 10:21',
+        },
+        {
+          sender: 'UX Weekly',
+          subject: '第 214 期：大規模設計更安靜的介面',
+          snippet: '— 收錄 8 篇排版、動態與格線系統案例研究...',
+          date: '上午 10:18',
+        },
+        {
           sender: 'Acme Billing',
           subject: '帳單 #4821-904 · 12 月工作區方案',
           snippet: '— 已付款 $15.00 USD，收據已隨信附上供留存...',
           date: '上午 9:48',
+        },
+        {
+          sender: 'Google Calendar',
+          subject: '提醒：每週設計同步會議（上午 11:00）',
+          snippet: '— 內含視訊連結與與會者共用議程筆記...',
+          date: '上午 8:30',
         },
         {
           sender: 'Apple Store',
@@ -696,12 +702,6 @@ window.GMAIL_QUIET_I18N = {
           subject: '印刷包裝校樣 — 最終出血線檢查',
           snippet: '— 已上傳第三版刀模檔，等待印刷廠確認霧面紙庫存...',
           date: '昨天',
-        },
-        {
-          sender: 'Google Calendar',
-          subject: '提醒：每週設計同步會議（上午 11:00）',
-          snippet: '— 內含視訊連結與與會者共用議程筆記...',
-          date: '上午 8:30',
         },
         {
           sender: 'GitHub',
