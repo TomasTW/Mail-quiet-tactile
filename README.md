@@ -1,20 +1,19 @@
-# # Gmail Quiet — Tactile Craft Edition
+# Quiet Mail — Calm Inbox Exploration
 
-A 48-hour visual and interaction craft concept exploring how Gmail can feel calmer and easier to scan without changing how email works.
+A small visual and interaction craft study exploring how an everyday inbox can feel calmer and easier to scan without changing how email works.
 
-## Why I Built This
-Gmail often gives a quick receipt and an urgent work thread the exact same visual weight, turning the inbox into a spreadsheet instead of a calm workspace. This study focuses on closing that visual-craft gap through clearer hierarchy, quieter surfaces, and tactile controls.
+## Why I Explored This
+Everyday inboxes often give a quick receipt and an urgent work thread the exact same visual weight, making it harder to tell what needs attention first. This concept tries out softer surface contrast, clearer hierarchy, and simple triage controls to see how a quieter rhythm feels.
 
 ## What's Inside
-- **Live Light / Dark Split Surface:** Warm Google Paper vs. Swiss Tactile Dark
-- **Before / After Toggle:** Direct comparison against a crowded legacy inbox layout
-- **Calm Priority Surface:** 3-detent `Focus / All / Waiting` mode switch
-- **Clean Thread & File Tray:** Keeps key attachments visible right inside the thread view
-- **Mechanical Triage Bar:** Tactile action bar with a 3-detent Snooze dial
+- **Light & Dark Surfaces:** Switch between warm light and high-contrast dark surfaces
+- **Comparison Toggle:** Side-by-side switch between `Quiet Concept` and a familiar `Standard Inbox` list view
+- **Calm Priority Filtering:** 3-detent `Focus / All / Waiting` switch with live counts
+- **Clean Thread & File Tray:** Keeps key attachments and decisions easy to spot inside the reading view
+- **Quick Triage Dock:** Swipe gestures, keyboard shortcuts, and a 3-detent Snooze dial with one-click presets
 
 ## How It Was Made
-Built the interactive structure and motion with AI in Google Antigravity IDE, then refined the visual hierarchy, surfaces, and final details in Figma.
+Explored the interactive structure and motion with AI, then refined the visual hierarchy, surfaces, spacing, and final details in Figma.
 
 ## Live Demo
 [https://tomastw.github.io/Mail-quiet-tactile/](https://tomastw.github.io/Mail-quiet-tactile/)
-

@@ -4,7 +4,7 @@
    shared-element sliding pills, hover quick-actions, and Undo recovery.
    ========================================================================== */
 (function initGmailQuiet() {
-  const shell = document.getElementById('gmail-quiet');
+  const shell = document.getElementById('mail-quiet');
   if (!shell) return;
 
   const windowEl = shell.querySelector('.gq-window');
@@ -222,7 +222,7 @@
     },
     {
       id: 'calendar-sync',
-      sender: 'Google Calendar',
+      sender: 'Team Calendar',
       bucket: 'other',
       urgent: false,
       quiet: true,
@@ -393,13 +393,10 @@
   // ── Mount Static Window Shell Once so Spring Transitions Animate In Place ──
   function renderShellOnce() {
     const dict = tr();
-    const gmailLogoSvg = `
+    const mailLogoSvg = `
       <svg class="gq-brand-logo" width="28" height="22" viewBox="0 0 28 22" fill="none" aria-hidden="true">
-        <path d="M2 20V7l4.5 3.4V20H2z" fill="#4285F4"/>
-        <path d="M26 20V7l-4.5 3.4V20H26z" fill="#34A853"/>
-        <path d="M21.5 10.4V4.8L26 1.5V7l-4.5 3.4z" fill="#FBBC04"/>
-        <path d="M6.5 10.4V4.8L14 10.5l7.5-5.7v5.6L14 16.1l-7.5-5.7z" fill="#EA4335"/>
-        <path d="M2 7V1.5l4.5 3.3v5.6L2 7z" fill="#C5221F"/>
+        <rect x="2" y="2" width="24" height="18" rx="4" fill="#1A73E8"/>
+        <path d="M4.2 5.2 14 12.2l9.8-7" stroke="#D3E3FD" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>`;
 
     const avatarSvg = `
@@ -446,8 +443,8 @@
 
       <div class="gq-topbar">
         <div class="gq-brand">
-          ${gmailLogoSvg}
-          <span class="gq-brand-text">Gmail Quiet</span>
+          ${mailLogoSvg}
+          <span class="gq-brand-text" data-i18n="brandName">${escapeHtml(dict.brandName)}</span>
         </div>
 
         <div class="gq-search-wrap">

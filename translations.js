@@ -5,16 +5,17 @@
 window.GMAIL_QUIET_I18N = {
   en: {
     htmlLang: 'en',
-    docTitle: 'Gmail Quiet — Material 3 Tactile Study',
-    skipLink: 'Skip to Gmail Quiet prototype',
-    shellLabel: 'Gmail Quiet interactive prototype',
-    studioLabel: 'Gmail Quiet · Material 3 Tactile Study',
+    docTitle: 'Quiet Mail — Calm Inbox Exploration',
+    skipLink: 'Skip to Quiet Mail prototype',
+    shellLabel: 'Quiet Mail interactive prototype',
+    studioLabel: 'Quiet Mail · Calm Inbox Exploration',
+    brandName: 'Quiet Mail',
     resetDemo: 'Reset demo',
-    modeGroupLabel: 'Compare Quiet Surface and Legacy Gmail',
-    modeAfter: 'After: Quiet Surface',
-    modeBefore: 'Before: Legacy Gmail',
-    captionAfter: 'Drag right to Archive · Drag left to Snooze · Click any card to read · Keys E / S / K / R / Z',
-    captionBefore: "Classic Gmail view — switch to 'After: Quiet Surface' to test Material 3 tonal hierarchy, swipe gestures, and tactile controls.",
+    modeGroupLabel: 'Compare Quiet Concept and Standard Inbox',
+    modeAfter: 'Quiet Concept',
+    modeBefore: 'Standard Inbox',
+    captionAfter: 'Try dragging a card right to Archive or left to Snooze · Click a card to read · Keys E / S / K / R / Z',
+    captionBefore: "A familiar inbox list for comparison — switch to 'Quiet Concept' to try softer grouping and quick triage controls.",
 
     searchPlaceholder: 'Search in mail',
     searchTuneLabel: 'Search options and shortcuts',
@@ -114,18 +115,18 @@ window.GMAIL_QUIET_I18N = {
     snoozedPrefix: (until) => `Snoozed until ${until}`,
 
     empty: {
-      focus: { title: 'Focus clear', desc: 'Priority threads are handled. No clutter left behind.' },
+      focus: { title: 'Focus clear', desc: 'All priority threads are handled for now.' },
       all: { title: 'Inbox quiet', desc: 'Every message is archived or snoozed cleanly.' },
       waiting: { title: 'Nothing waiting', desc: 'No replies pending right now.' },
       starred: { title: 'No starred threads', desc: 'Click any star icon or press K to save an important thread here.' },
       snoozed: { title: 'Nothing snoozed', desc: 'Swipe a card left or click Later Today / Tomorrow / Next Week.' },
       sent: { title: 'No sent replies yet', desc: 'Open a thread and click Reply (or press R) to send a quick response.' },
-      drafts: { title: 'No drafts saved', desc: 'Your draft tray is completely calm.' },
+      drafts: { title: 'No drafts saved', desc: 'No drafts saved at the moment.' },
     },
 
     announce: {
-      viewAfter: 'Showing After: Quiet Surface',
-      viewBefore: 'Showing Before: Legacy Gmail',
+      viewAfter: 'Showing Quiet Concept',
+      viewBefore: 'Showing Standard Inbox',
       themeDark: 'Switched to Dark mode',
       themeLight: 'Switched to Light mode',
       langChanged: 'Language switched to English',
@@ -171,14 +172,14 @@ window.GMAIL_QUIET_I18N = {
           'Review Product Deck before design crit',
         ],
         body: [
-          'Hi Tomas — I trimmed the Q1 roadmap to focus on calmer hierarchy and predictable swipe controls. Both Q1_Roadmap.pdf and the Product Deck are pinned above.',
-          'If the schedule and Material 3 tonal hierarchy feel right to you, reply before 3 PM Thursday so we can share them with the review team.',
+          'Hi Tomas — I trimmed the Q1 roadmap to focus on clearer visual hierarchy and simple triage controls. Both Q1_Roadmap.pdf and the Product Deck are pinned above.',
+          'If the schedule and layout rhythm feel right to you, reply before 3 PM Thursday so we can share them with the review team.',
         ],
       },
       'david-spec': {
         role: 'Design Spec',
         subject: 'Q1 Design Spec & Surface Tokens',
-        subline: 'Design Spec — Updated Material 3 tonal roles for final check',
+        subline: 'Design Spec — Updated surface contrast and spacing for final check',
         time: '10:42 AM',
         focusReason: 'Direct teammate mention awaiting feedback',
         attachments: {},
@@ -187,8 +188,8 @@ window.GMAIL_QUIET_I18N = {
           'Verify >= 4.8:1 WCAG AA contrast on receded rows',
         ],
         body: [
-          'Updated the spec with nested Material 3 tonal containers and verified Dark mode secondary ink at #C4C6D0 across receded receipts.',
-          'Let me know if the card lift and quiet receipt recession feel balanced before handoff.',
+          'Updated the spec with softer surface contrast and verified Dark mode secondary ink at #C4C6D0 across routine receipts.',
+          'Let me know if the card spacing and quieter receipt rows feel balanced before handoff.',
         ],
       },
       'marcus-proofs': {
@@ -277,8 +278,9 @@ window.GMAIL_QUIET_I18N = {
     },
 
     legacy: {
-      stageAria: 'Before: Legacy Gmail classic inbox layout',
-      badge: 'Classic Inbox · Uniform Density',
+      stageAria: 'Standard inbox list layout',
+      brandName: 'Mail',
+      badge: 'Standard Inbox · List View',
       search: 'Search in mail',
       compose: 'Compose',
       nav: {
@@ -287,7 +289,7 @@ window.GMAIL_QUIET_I18N = {
         snoozed: 'Snoozed',
         sent: 'Sent',
       },
-      toolbarAria: 'Classic inbox actions',
+      toolbarAria: 'Inbox toolbar actions',
       back: 'Back',
       backAria: 'Back to Inbox',
       archive: 'Archive',
@@ -297,8 +299,8 @@ window.GMAIL_QUIET_I18N = {
       toMe: 'to me',
       attachmentsHeading: (n) => `${n} Attachment${n === 1 ? '' : 's'}`,
       elenaBody: [
-        'Hi Tomas — I trimmed the Q1 roadmap to focus on calmer hierarchy and predictable swipe controls. Both Q1_Roadmap.pdf and the Product Deck are attached below.',
-        'If the schedule and Material 3 tonal hierarchy feel right to you, reply before 3 PM Thursday so we can share them with the review team.',
+        'Hi Tomas — I trimmed the Q1 roadmap to focus on clearer visual hierarchy and simple triage controls. Both Q1_Roadmap.pdf and the Product Deck are attached below.',
+        'If the schedule and layout rhythm feel right to you, reply before 3 PM Thursday so we can share them with the review team.',
       ],
       snoozeMenuTitle: 'Snooze until...',
       snoozeOptions: [
@@ -340,7 +342,7 @@ window.GMAIL_QUIET_I18N = {
           id: 'david-spec',
           sender: 'David Kim',
           subject: 'Q1 Design Spec & Surface Tokens',
-          snippet: '— Updated Material 3 tonal roles for final check...',
+          snippet: '— Updated surface contrast and spacing for final check...',
           date: '10:42 AM',
         },
         {
@@ -366,7 +368,7 @@ window.GMAIL_QUIET_I18N = {
         },
         {
           id: 'calendar-sync',
-          sender: 'Google Calendar',
+          sender: 'Team Calendar',
           subject: 'Reminder: Weekly Design Sync @ 11:00 AM',
           snippet: '— Video call link and agenda notes attached for attendees...',
           date: '8:30 AM',
@@ -405,16 +407,17 @@ window.GMAIL_QUIET_I18N = {
 
   zh: {
     htmlLang: 'zh-Hant',
-    docTitle: 'Gmail Quiet — Material 3 觸感設計研究',
-    skipLink: '跳至 Gmail Quiet 原型',
-    shellLabel: 'Gmail Quiet 互動原型',
-    studioLabel: 'Gmail Quiet · Material 3 觸感設計研究',
+    docTitle: 'Quiet Mail — 安靜收件匣設計練習',
+    skipLink: '跳至 Quiet Mail 原型',
+    shellLabel: 'Quiet Mail 互動原型',
+    studioLabel: 'Quiet Mail · 安靜收件匣探索',
+    brandName: 'Quiet Mail',
     resetDemo: '重設示範',
-    modeGroupLabel: '比較改版後安靜介面與改版前傳統 Gmail',
-    modeAfter: '改版後：安靜介面',
-    modeBefore: '改版前：傳統 Gmail',
-    captionAfter: '右滑封存 · 左滑延後 · 點擊卡片閱讀 · 快捷鍵 E / S / K / R / Z',
-    captionBefore: '傳統 Gmail 介面 — 切換至「改版後：安靜介面」體驗 Material 3 視覺層級、滑動手勢與觸感控制。',
+    modeGroupLabel: '比較安靜概念版與一般收件匣',
+    modeAfter: '安靜概念版',
+    modeBefore: '一般收件匣',
+    captionAfter: '試著右滑封存或左滑延後 · 點擊卡片閱讀 · 快捷鍵 E / S / K / R / Z',
+    captionBefore: '熟悉的一般收件匣清單供對照參考 — 切換至「安靜概念版」試試較柔和的分類與快速整理。',
 
     searchPlaceholder: '搜尋郵件',
     searchTuneLabel: '搜尋選項與快捷鍵',
@@ -514,18 +517,18 @@ window.GMAIL_QUIET_I18N = {
     snoozedPrefix: (until) => `已延後至${until}`,
 
     empty: {
-      focus: { title: '專注清單已清空', desc: '緊急討論都處理好了，畫面保持清爽。' },
+      focus: { title: '專注清單已清空', desc: '目前需要優先處理的信件都已清空。' },
       all: { title: '收件匣已安靜', desc: '所有郵件都已妥善封存或延後。' },
       waiting: { title: '沒有待回覆郵件', desc: '目前沒有正在等待對方回覆的信件。' },
       starred: { title: '尚無加星號郵件', desc: '點擊星號或按 K 鍵，即可將重要對話留在這裡。' },
       snoozed: { title: '沒有已延後郵件', desc: '向左滑動卡片，或點擊「今天稍晚／明天早上／下週」。' },
       sent: { title: '尚未寄出回覆', desc: '開啟任一對話並點擊「回覆」（或按 R）即可快速回信。' },
-      drafts: { title: '沒有儲存的草稿', desc: '草稿匣目前空空如也。' },
+      drafts: { title: '沒有儲存的草稿', desc: '目前沒有儲存的草稿。' },
     },
 
     announce: {
-      viewAfter: '已切換至改版後：安靜介面',
-      viewBefore: '已切換至改版前：傳統 Gmail',
+      viewAfter: '已切換至安靜概念版',
+      viewBefore: '已切換至一般收件匣',
       themeDark: '已切換為深色模式',
       themeLight: '已切換為淺色模式',
       langChanged: '已切換語言為繁體中文',
@@ -571,14 +574,14 @@ window.GMAIL_QUIET_I18N = {
           '設計檢討會議前完成 Product Deck 預覽',
         ],
         body: [
-          '嗨 Tomas — 我已把 Q1 路線圖精簡，聚焦在更安靜的視覺層級與直覺的滑動控制。Q1_Roadmap.pdf 與 Product Deck 都已置頂在上方。',
-          '如果時程與 Material 3 色階層級都沒問題，請在週四下午 3 點前回覆，方便我們分享給審核團隊。',
+          '嗨 Tomas — 我已把 Q1 路線圖精簡，聚焦在更清晰的閱讀層級與順手的整理操作。Q1_Roadmap.pdf 與 Product Deck 都已置頂在上方。',
+          '如果時程與版面節奏都沒問題，請在週四下午 3 點前回覆，方便我們分享給審核團隊。',
         ],
       },
       'david-spec': {
         role: '設計規格',
         subject: 'Q1 設計規格與表面色階更新',
-        subline: '設計規格 — 已更新 Material 3 色階角色供最終確認',
+        subline: '設計規格 — 已更新背景色階與留白比例供最終確認',
         time: '上午 10:42',
         focusReason: '團隊成員直接提及，等待你的回饋',
         attachments: {},
@@ -587,8 +590,8 @@ window.GMAIL_QUIET_I18N = {
           '驗證退後收據列對比度達 WCAG AA 4.8:1 以上',
         ],
         body: [
-          '已更新嵌套式 Material 3 表面容器規格，並確認深色模式下收據副標色碼 #C4C6D0 符合閱讀對比。',
-          '交接前請確認卡片浮起感與收據退後的節奏是否平衡。',
+          '已更新柔和背景層級規格，並確認深色模式下收據副標色碼 #C4C6D0 符合閱讀對比。',
+          '交接前請確認卡片留白與收據退後的節奏是否平衡。',
         ],
       },
       'marcus-proofs': {
@@ -677,8 +680,9 @@ window.GMAIL_QUIET_I18N = {
     },
 
     legacy: {
-      stageAria: '改版前：傳統 Gmail 經典收件匣介面',
-      badge: '傳統收件匣 · 均一密度',
+      stageAria: '一般收件匣清單介面',
+      brandName: 'Mail',
+      badge: '一般收件匣 · 清單檢視',
       search: '搜尋郵件',
       compose: '撰寫',
       nav: {
@@ -687,7 +691,7 @@ window.GMAIL_QUIET_I18N = {
         snoozed: '已延後',
         sent: '已寄出',
       },
-      toolbarAria: '傳統收件匣操作',
+      toolbarAria: '收件匣工具列操作',
       back: '返回',
       backAria: '返回收件匣',
       archive: '封存',
@@ -697,8 +701,8 @@ window.GMAIL_QUIET_I18N = {
       toMe: '寄給 我',
       attachmentsHeading: (n) => `${n} 個附件`,
       elenaBody: [
-        '嗨 Tomas — 我已把 Q1 路線圖精簡，聚焦在更安靜的視覺層級與直覺的滑動控制。Q1_Roadmap.pdf 與 Product Deck 都附在下方。',
-        '如果時程與 Material 3 色階層級都沒問題，請在週四下午 3 點前回覆，方便我們分享給審核團隊。',
+        '嗨 Tomas — 我已把 Q1 路線圖精簡，聚焦在更清晰的閱讀層級與順手的整理操作。Q1_Roadmap.pdf 與 Product Deck 都附在下方。',
+        '如果時程與版面節奏都沒問題，請在週四下午 3 點前回覆，方便我們分享給審核團隊。',
       ],
       snoozeMenuTitle: '延後至...',
       snoozeOptions: [
@@ -740,7 +744,7 @@ window.GMAIL_QUIET_I18N = {
           id: 'david-spec',
           sender: 'David Kim',
           subject: 'Q1 設計規格與表面色階更新',
-          snippet: '— 已更新 Material 3 色階角色供最終確認...',
+          snippet: '— 已更新背景色階與留白比例供最終確認...',
           date: '上午 10:42',
         },
         {
@@ -766,7 +770,7 @@ window.GMAIL_QUIET_I18N = {
         },
         {
           id: 'calendar-sync',
-          sender: 'Google Calendar',
+          sender: 'Team Calendar',
           subject: '提醒：每週設計同步會議（上午 11:00）',
           snippet: '— 內含視訊連結與與會者共用議程筆記...',
           date: '上午 8:30',
