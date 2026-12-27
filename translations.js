@@ -15,7 +15,6 @@ window.GMAIL_QUIET_I18N = {
     modeBefore: 'Before: Legacy Gmail',
     captionAfter: 'Drag right to Archive · Drag left to Snooze · Click any card to read · Keys E / S / K / R / Z',
     captionBefore: "Classic Gmail view — switch to 'After: Quiet Surface' to test Material 3 tonal hierarchy, swipe gestures, and tactile controls.",
-    backToPortfolio: 'Back to Portfolio',
 
     searchPlaceholder: 'Search in mail',
     searchTuneLabel: 'Search options and shortcuts',
@@ -416,7 +415,6 @@ window.GMAIL_QUIET_I18N = {
     modeBefore: '改版前：傳統 Gmail',
     captionAfter: '右滑封存 · 左滑延後 · 點擊卡片閱讀 · 快捷鍵 E / S / K / R / Z',
     captionBefore: '傳統 Gmail 介面 — 切換至「改版後：安靜介面」體驗 Material 3 視覺層級、滑動手勢與觸感控制。',
-    backToPortfolio: '返回作品集',
 
     searchPlaceholder: '搜尋郵件',
     searchTuneLabel: '搜尋選項與快捷鍵',

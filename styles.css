@@ -210,7 +210,6 @@
   :is(
     .gq-mode-btn,
     .gq-reset-btn,
-    .gq-footer-link,
     .gq-search-input,
     .gq-search-tune,
     .gq-lang-btn,
@@ -2805,18 +2804,6 @@
 
   .gq-shell[data-view="before"] .gq-caption-before {
     display: block;
-  }
-
-  .gq-footer-link {
-    color: var(--studio-ink);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    white-space: nowrap;
-  }
-
-  .gq-footer-link:hover {
-    color: var(--studio-blue);
   }
 
   /* ── Reduced Motion: Disable Spring/Drag/Rotation & Snap Snooze to Chips ── */
