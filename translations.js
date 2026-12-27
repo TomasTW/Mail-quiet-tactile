@@ -5,24 +5,24 @@
 window.GMAIL_QUIET_I18N = {
   en: {
     htmlLang: 'en',
-    docTitle: 'Gmail Quiet — Material 3 Tactile Study',
-    skipLink: 'Skip to Gmail Quiet prototype',
-    shellLabel: 'Gmail Quiet interactive prototype',
-    studioLabel: 'Gmail Quiet · Material 3 Tactile Study',
-    brandName: 'Gmail',
+    docTitle: 'Quiet Mail · Inbox Concept',
+    skipLink: 'Skip to Quiet Mail prototype',
+    shellLabel: 'Quiet Mail interactive prototype',
+    studioLabel: 'Quiet Mail · Inbox Concept',
+    brandName: 'Mail',
     resetDemo: 'Reset demo',
-    modeGroupLabel: 'Compare Quiet Surface and Legacy Gmail',
-    modeAfter: 'After: Quiet Surface',
-    modeBefore: 'Before: Legacy Gmail',
-    captionAfter: 'Drag the split handle (0–100%) to inspect Light & Dark · Swipe cards to Archive/Snooze · Keys E / S / K / R / Z',
-    captionBefore: "Classic Gmail view — switch to 'After: Quiet Surface' to drag Light/Dark surfaces and test tactile controls.",
+    modeGroupLabel: 'Compare Concept and Standard inbox views',
+    modeAfter: 'Concept',
+    modeBefore: 'Standard',
+    captionAfter: 'Drag the split handle (0–100%) to compare Light & Dark · Drag cards to Archive/Snooze · Keys E / S / K / R / Z',
+    captionBefore: 'Switch views above to compare inbox layouts.',
 
-    themePillLight: 'Material 3 Light Theme',
-    themePillDark: 'Material 3 Dark Theme',
-    splitHandleLabel: 'Drag to compare Material 3 Light Theme and Dark Theme',
+    themePillLight: 'Light',
+    themePillDark: 'Dark',
+    splitHandleLabel: 'Drag to compare Light and Dark themes',
     splitHandleValue: (pct) => {
-      if (pct >= 100) return '100% Light Theme';
-      if (pct <= 0) return '100% Dark Theme';
+      if (pct >= 100) return '100% Light';
+      if (pct <= 0) return '100% Dark';
       return `${pct}% Light, ${100 - pct}% Dark`;
     },
     quickSettingsTitle: 'Quick settings',
@@ -72,9 +72,9 @@ window.GMAIL_QUIET_I18N = {
 
     whyFocus: 'Why Focus?',
     whyFocusAria: 'Why Focus? Explain priority rules',
-    whyFocusEmpty: 'No active priority threads right now. Receipts stay recessed quietly below.',
+    whyFocusEmpty: 'No active priority threads right now. Other notifications stay below.',
     moveOutOfFocus: 'Move out of Focus',
-    quietDivider: 'Quietly filed below',
+    quietDivider: 'Other',
 
     snoozeGroupAria: 'One-click snooze presets',
     snoozeDetents: [
@@ -82,10 +82,10 @@ window.GMAIL_QUIET_I18N = {
       { label: 'Tomorrow', until: 'Tomorrow 9 AM', full: 'Tomorrow (9:00 AM)' },
       { label: 'Next Week', until: 'Next Mon 9 AM', full: 'Next Week (Mon 9:00 AM)' },
     ],
-    dialLabel: (full) => `Rotary snooze dial: ${full}. Click, drag, or use arrow keys to preview preset.`,
+    dialLabel: (full) => `Snooze dial: ${full}. Click, drag, or use arrow keys to choose preset.`,
     snoozeChipAria: (label, until) => `${label} — snooze until ${until}`,
 
-    dockAria: 'Tactile triage dock',
+    dockAria: 'Triage toolbar',
     dock: {
       archive: 'Archive',
       archiveAria: 'Archive current email, shortcut E',
@@ -101,7 +101,7 @@ window.GMAIL_QUIET_I18N = {
       quickActionsFor: (subject) => `Quick actions for ${subject}`,
       attachmentsFor: (subject) => `Attachments for ${subject}`,
       previewAttachment: 'preview attachment',
-      hint: 'Swipe cards or use dial',
+      hint: 'Drag cards or adjust snooze',
       undo: 'Undo',
       undoAria: 'Undo last action, shortcut Z',
     },
@@ -131,7 +131,7 @@ window.GMAIL_QUIET_I18N = {
 
     empty: {
       focus: { title: 'Focus clear', desc: 'All priority threads are handled for now.' },
-      all: { title: 'Inbox quiet', desc: 'Every message is archived or snoozed cleanly.' },
+      all: { title: 'Inbox clear', desc: 'All messages are archived or snoozed.' },
       waiting: { title: 'Nothing waiting', desc: 'No replies pending right now.' },
       starred: { title: 'No starred threads', desc: 'Click any star icon or press K to save an important thread here.' },
       snoozed: { title: 'Nothing snoozed', desc: 'Swipe a card left or click Later Today / Tomorrow / Next Week.' },
@@ -140,10 +140,10 @@ window.GMAIL_QUIET_I18N = {
     },
 
     announce: {
-      viewAfter: 'Showing After: Quiet Surface',
-      viewBefore: 'Showing Before: Legacy Gmail',
-      themeDark: 'Switched to Material 3 Dark Theme',
-      themeLight: 'Switched to Material 3 Light Theme',
+      viewAfter: 'Showing Concept view',
+      viewBefore: 'Showing Standard view',
+      themeDark: 'Switched to Dark theme',
+      themeLight: 'Switched to Light theme',
       themeSplit: 'Switched to 50/50 Light and Dark split view',
       langChanged: 'Language switched to English',
       opened: (name) => `Opened ${name}`,
@@ -180,7 +180,7 @@ window.GMAIL_QUIET_I18N = {
         focusReason: 'Direct human thread with due date & attachment',
         attachments: {
           'Q1_Roadmap.pdf': { size: '2.4 MB', meta: 'PDF · 8 pages · Q1 launch schedule & milestones' },
-          'Product Deck': { size: '14 slides', meta: 'Slides · 14 frames · Quiet Surface review deck' },
+          'Product Deck': { size: '14 slides', meta: 'Slides · 14 frames · Q1 review deck' },
         },
         decisions: [
           'Sign-off deadline: Thu 3:00 PM',
@@ -194,7 +194,7 @@ window.GMAIL_QUIET_I18N = {
       },
       'david-spec': {
         role: 'Design Spec',
-        subject: 'Q1 Design Spec & Surface Tokens',
+        subject: 'Q1 Design Spec & Layout Notes',
         subline: 'Design Spec — Updated surface contrast and spacing for final check',
         time: '10:42 AM',
         focusReason: 'Direct teammate mention awaiting feedback',
@@ -229,14 +229,14 @@ window.GMAIL_QUIET_I18N = {
       'acme-billing': {
         role: 'Receipt',
         subject: 'Invoice #4821-904 · December Workspace Plan',
-        subline: 'Receipt — $15.00 USD paid · Auto-filed to Quiet Receipts',
+        subline: 'Receipt — $15.00 USD paid · Auto-filed to Receipts',
         time: '9:48 AM',
         focusReason: '',
         attachments: {},
         decisions: ['Paid $15.00 USD · Dec 24', 'Invoice #4821-904 archived for records'],
         body: [
           'Thank you for your payment of $15.00 USD to Acme Billing for your December workspace plan.',
-          'No reply is required. Routine receipts stay visually recessed inside a quieter tonal container.',
+          'No reply is required. Routine receipts stay grouped below in Other.',
         ],
       },
       'apple-receipt': {
@@ -246,10 +246,10 @@ window.GMAIL_QUIET_I18N = {
         time: 'Yesterday',
         focusReason: '',
         attachments: {},
-        decisions: ['Order W904218 · Arriving Friday', 'Auto-filed to Quiet Receipts'],
+        decisions: ['Order W904218 · Arriving Friday', 'Auto-filed to Receipts'],
         body: [
           'We received your order W904218 for one USB-C Woven Charge Cable (2 m). Standard delivery is estimated for Friday.',
-          'Stored quietly inside All so important work stays easy to scan.',
+          'Stored in All so important work stays easy to scan.',
         ],
       },
       'fedex-delivery': {
@@ -267,14 +267,14 @@ window.GMAIL_QUIET_I18N = {
       },
       'ux-weekly': {
         role: 'Newsletter',
-        subject: 'Issue #214: Designing calmer interfaces at scale',
+        subject: 'Issue #214: Weekly Interaction Roundup',
         subline: 'Newsletter — 8 case studies on typography, motion, and grid systems',
         time: '10:18 AM',
         focusReason: '',
         attachments: {},
         decisions: ['Weekly reading · Saved in All', 'No action required'],
         body: [
-          'This week’s issue explores tonal hierarchy, restrained color roles, and tactile micro-interactions across everyday productivity tools.',
+          'This week’s issue rounds up recent interaction notes, typography updates, and layout patterns from product design teams.',
           'Newsletters stay tucked into All for relaxed reading later.',
         ],
       },
@@ -294,9 +294,9 @@ window.GMAIL_QUIET_I18N = {
     },
 
     legacy: {
-      stageAria: 'Before: Legacy Gmail classic inbox layout',
-      brandName: 'Gmail',
-      badge: 'Classic Inbox · Uniform Density',
+      stageAria: 'Standard inbox view',
+      brandName: 'Mail',
+      badge: 'Standard View',
       search: 'Search in mail',
       compose: 'Compose',
       nav: {
@@ -305,7 +305,7 @@ window.GMAIL_QUIET_I18N = {
         snoozed: 'Snoozed',
         sent: 'Sent',
       },
-      toolbarAria: 'Classic inbox actions',
+      toolbarAria: 'Inbox toolbar actions',
       back: 'Back',
       backAria: 'Back to Inbox',
       archive: 'Archive',
@@ -357,7 +357,7 @@ window.GMAIL_QUIET_I18N = {
         {
           id: 'david-spec',
           sender: 'David Kim',
-          subject: 'Q1 Design Spec & Surface Tokens',
+          subject: 'Q1 Design Spec & Layout Notes',
           snippet: '— Updated surface contrast and spacing for final check...',
           date: '10:42 AM',
         },
@@ -371,7 +371,7 @@ window.GMAIL_QUIET_I18N = {
         {
           id: 'ux-weekly',
           sender: 'UX Weekly',
-          subject: 'Issue #214: Designing calmer interfaces at scale',
+          subject: 'Issue #214: Weekly Interaction Roundup',
           snippet: '— Plus 8 case studies on typography, motion, and grid systems...',
           date: '10:18 AM',
         },
@@ -406,7 +406,7 @@ window.GMAIL_QUIET_I18N = {
         {
           id: 'github-pr',
           sender: 'GitHub',
-          subject: '[Mail-quiet-tactile] Pull request review requested',
+          subject: '[web-portal] Pull request review requested',
           snippet: '— Updated layout checks and accessibility notes on branch main...',
           date: 'Yesterday',
         },
@@ -423,24 +423,24 @@ window.GMAIL_QUIET_I18N = {
 
   zh: {
     htmlLang: 'zh-Hant',
-    docTitle: 'Gmail Quiet — Material 3 觸感設計研究',
-    skipLink: '跳至 Gmail Quiet 原型',
-    shellLabel: 'Gmail Quiet 互動原型',
-    studioLabel: 'Gmail Quiet · Material 3 觸感設計研究',
-    brandName: 'Gmail',
+    docTitle: 'Quiet Mail · 收件匣概念測試',
+    skipLink: '跳至 Quiet Mail 原型',
+    shellLabel: 'Quiet Mail 互動原型',
+    studioLabel: 'Quiet Mail · 收件匣概念測試',
+    brandName: 'Mail',
     resetDemo: '重設示範',
-    modeGroupLabel: '比較改版後安靜介面與改版前傳統 Gmail',
-    modeAfter: '改版後：安靜介面',
-    modeBefore: '改版前：傳統 Gmail',
-    captionAfter: '拖曳中央滑桿（0–100%）對比淺色與深色主題 · 左右滑動卡片封存/延後 · 快捷鍵 E / S / K / R / Z',
-    captionBefore: '傳統 Gmail 介面 — 切換至「改版後：安靜介面」拖曳淺色／深色分割畫面並體驗觸感控制。',
+    modeGroupLabel: '比較概念版與一般版收件匣',
+    modeAfter: '概念版',
+    modeBefore: '一般版',
+    captionAfter: '拖曳中央滑桿（0–100%）對比淺色與深色 · 滑動卡片封存或延後 · 快捷鍵 E / S / K / R / Z',
+    captionBefore: '切換上方版本可比較兩種收件匣排版。',
 
-    themePillLight: 'Material 3 淺色主題',
-    themePillDark: 'Material 3 深色主題',
-    splitHandleLabel: '拖曳對比 Material 3 淺色主題與深色主題',
+    themePillLight: '淺色',
+    themePillDark: '深色',
+    splitHandleLabel: '拖曳對比淺色與深色主題',
     splitHandleValue: (pct) => {
-      if (pct >= 100) return '100% 淺色主題';
-      if (pct <= 0) return '100% 深色主題';
+      if (pct >= 100) return '100% 淺色';
+      if (pct <= 0) return '100% 深色';
       return `淺色 ${pct}%、深色 ${100 - pct}%`;
     },
     quickSettingsTitle: '快速設定',
@@ -490,9 +490,9 @@ window.GMAIL_QUIET_I18N = {
 
     whyFocus: '為何在專注？',
     whyFocusAria: '為何在專注？查看優先排序說明',
-    whyFocusEmpty: '目前沒有緊急討論。通知與收據會安靜歸檔在下方。',
+    whyFocusEmpty: '目前沒有緊急討論，其他通知會顯示在下方。',
     moveOutOfFocus: '移出專注',
-    quietDivider: '已安靜歸檔',
+    quietDivider: '其他通知',
 
     snoozeGroupAria: '一鍵延後選項',
     snoozeDetents: [
@@ -503,7 +503,7 @@ window.GMAIL_QUIET_I18N = {
     dialLabel: (full) => `延後旋鈕：${full}。可點擊、拖曳或按方向鍵切換。`,
     snoozeChipAria: (label, until) => `${label} — 延後至${until}`,
 
-    dockAria: '觸感處理工具列',
+    dockAria: '整理工具列',
     dock: {
       archive: '封存',
       archiveAria: '封存目前郵件，快捷鍵 E',
@@ -519,7 +519,7 @@ window.GMAIL_QUIET_I18N = {
       quickActionsFor: (subject) => `${subject} 的快速操作`,
       attachmentsFor: (subject) => `${subject} 的附件`,
       previewAttachment: '預覽附件',
-      hint: '左右滑動卡片或轉動旋鈕',
+      hint: '滑動卡片或調整延後時間',
       undo: '復原',
       undoAria: '復原上一步操作，快捷鍵 Z',
     },
@@ -549,7 +549,7 @@ window.GMAIL_QUIET_I18N = {
 
     empty: {
       focus: { title: '專注清單已清空', desc: '目前需要優先處理的信件都已清空。' },
-      all: { title: '收件匣已安靜', desc: '所有郵件都已妥善封存或延後。' },
+      all: { title: '收件匣已清空', desc: '所有郵件都已封存或延後。' },
       waiting: { title: '沒有待回覆郵件', desc: '目前沒有正在等待對方回覆的信件。' },
       starred: { title: '尚無加星號郵件', desc: '點擊星號或按 K 鍵，即可將重要對話留在這裡。' },
       snoozed: { title: '沒有已延後郵件', desc: '向左滑動卡片，或點擊「今天稍晚／明天早上／下週」。' },
@@ -558,10 +558,10 @@ window.GMAIL_QUIET_I18N = {
     },
 
     announce: {
-      viewAfter: '已切換至改版後：安靜介面',
-      viewBefore: '已切換至改版前：傳統 Gmail',
-      themeDark: '已切換為 Material 3 深色主題',
-      themeLight: '已切換為 Material 3 淺色主題',
+      viewAfter: '已切換至概念版',
+      viewBefore: '已切換至一般版',
+      themeDark: '已切換為深色主題',
+      themeLight: '已切換為淺色主題',
       themeSplit: '已切換為 50/50 淺色與深色分割檢視',
       langChanged: '已切換語言為繁體中文',
       opened: (name) => `已開啟 ${name}`,
@@ -598,7 +598,7 @@ window.GMAIL_QUIET_I18N = {
         focusReason: '來自真人的緊急討論，含截止日期與附件',
         attachments: {
           'Q1_Roadmap.pdf': { size: '2.4 MB', meta: 'PDF · 8 頁 · Q1 上線時程與重要里程碑' },
-          'Product Deck': { size: '14 頁', meta: '簡報 · 14 頁 · 安靜介面檢視簡報' },
+          'Product Deck': { size: '14 頁', meta: '簡報 · 14 頁 · Q1 專案檢視簡報' },
         },
         decisions: [
           '確認期限：週四下午 3:00',
@@ -612,7 +612,7 @@ window.GMAIL_QUIET_I18N = {
       },
       'david-spec': {
         role: '設計規格',
-        subject: 'Q1 設計規格與表面色階更新',
+        subject: 'Q1 設計規格與版面備註',
         subline: '設計規格 — 已更新背景色階與留白比例供最終確認',
         time: '上午 10:42',
         focusReason: '團隊成員直接提及，等待你的回饋',
@@ -654,7 +654,7 @@ window.GMAIL_QUIET_I18N = {
         decisions: ['已付款 $15.00 USD · 12/24', '帳單 #4821-904 已留存備查'],
         body: [
           '感謝你支付 12 月 Acme Billing 工作區方案費用，金額為 $15.00 USD。',
-          '這類例行收據無需回覆，系統會以較安靜的色階收在下方。',
+          '這類例行收據無需回覆，會歸類在下方「其他通知」中。',
         ],
       },
       'apple-receipt': {
@@ -667,7 +667,7 @@ window.GMAIL_QUIET_I18N = {
         decisions: ['訂單 W904218 · 預計週五到貨', '已自動歸檔至收據區'],
         body: [
           '我們已收到你的訂單 W904218（USB-C 編織充電線 2 公尺），預計週五送達。',
-          '系統已安靜收進「全部」，讓重要工作更方便掃視。',
+          '收錄在「全部」中，讓重要工作更方便掃視。',
         ],
       },
       'fedex-delivery': {
@@ -685,15 +685,15 @@ window.GMAIL_QUIET_I18N = {
       },
       'ux-weekly': {
         role: '電子報',
-        subject: '第 214 期：大規模設計更安靜的介面',
+        subject: '第 214 期：每週互動設計精選',
         subline: '電子報 — 收錄 8 篇排版、動態與格線系統案例研究',
         time: '上午 10:18',
         focusReason: '',
         attachments: {},
         decisions: ['每週閱讀 · 已收進「全部」', '無需回覆'],
         body: [
-          '本週探討日常工具中的色階層級、克制配色與觸感微互動設計。',
-          '電子報會安靜放在「全部」裡，方便空閒時慢慢閱讀。',
+          '本週整理近期產品設計團隊的互動筆記、排版更新與常見版面案例。',
+          '電子報會放在「全部」裡，方便空閒時慢慢閱讀。',
         ],
       },
       'calendar-sync': {
@@ -712,9 +712,9 @@ window.GMAIL_QUIET_I18N = {
     },
 
     legacy: {
-      stageAria: '改版前：傳統 Gmail 經典收件匣介面',
-      brandName: 'Gmail',
-      badge: '傳統收件匣 · 均一密度',
+      stageAria: '標準列表收件匣介面',
+      brandName: 'Mail',
+      badge: '標準列表',
       search: '搜尋郵件',
       compose: '撰寫',
       nav: {
@@ -723,7 +723,7 @@ window.GMAIL_QUIET_I18N = {
         snoozed: '已延後',
         sent: '已寄出',
       },
-      toolbarAria: '傳統收件匣操作',
+      toolbarAria: '收件匣工具列操作',
       back: '返回',
       backAria: '返回收件匣',
       archive: '封存',
@@ -775,7 +775,7 @@ window.GMAIL_QUIET_I18N = {
         {
           id: 'david-spec',
           sender: 'David Kim',
-          subject: 'Q1 設計規格與表面色階更新',
+          subject: 'Q1 設計規格與版面備註',
           snippet: '— 已更新背景色階與留白比例供最終確認...',
           date: '上午 10:42',
         },
@@ -789,7 +789,7 @@ window.GMAIL_QUIET_I18N = {
         {
           id: 'ux-weekly',
           sender: 'UX Weekly',
-          subject: '第 214 期：大規模設計更安靜的介面',
+          subject: '第 214 期：每週互動設計精選',
           snippet: '— 收錄 8 篇排版、動態與格線系統案例研究...',
           date: '上午 10:18',
         },
@@ -824,7 +824,7 @@ window.GMAIL_QUIET_I18N = {
         {
           id: 'github-pr',
           sender: 'GitHub',
-          subject: '[Mail-quiet-tactile] 收到 Pull Request 審查請求',
+          subject: '[web-portal] 收到 Pull Request 審查請求',
           snippet: '— 已更新 main 分支的版面檢查與無障礙說明...',
           date: '昨天',
         },
