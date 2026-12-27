@@ -8,14 +8,30 @@
   if (!shell) return;
 
   const windowEl = shell.querySelector('.gq-window');
-  const appMount = shell.querySelector('[data-gq-app]');
   const beforeStage = shell.querySelector('.gq-before-stage');
   const afterStage = shell.querySelector('.gq-after-stage');
+  const splitViewport = shell.querySelector('[data-split-viewport]');
+  const splitHandle = shell.querySelector('[data-split-handle]');
+  const darkLayer = shell.querySelector('[data-theme-layer="dark"]');
+  const lightLayer = shell.querySelector('[data-theme-layer="light"]');
+  const appMounts = Array.from(shell.querySelectorAll('[data-gq-app]'));
   const liveRegion = document.getElementById('gq-live-status');
   const globalResetBtn = document.getElementById('gq-global-reset');
   const modeButtons = Array.from(shell.querySelectorAll('.gq-mode-btn'));
+  const mobileThemeButtons = Array.from(shell.querySelectorAll('[data-mobile-theme-target]'));
 
-  if (!windowEl || !appMount) return;
+  if (!windowEl || !splitViewport || appMounts.length === 0) return;
+
+  function eachMount(fn) {
+    appMounts.forEach(fn);
+  }
+
+  function getActiveMount(preferredMount) {
+    if (preferredMount && appMounts.includes(preferredMount)) return preferredMount;
+    const preferDark = window.innerWidth <= 767 ? state.mobileTheme === 'dark' : state.splitPct <= 0;
+    const match = appMounts.find((m) => m.dataset.gqApp === (preferDark ? 'dark' : 'light'));
+    return match || appMounts[0];
+  }
 
   const reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
   const SWIPE_THRESHOLD = 80;
@@ -101,6 +117,8 @@
       '<path d="M20 11a8 8 0 1 0 2 5.3"/><polyline points="20 5 20 11 14 11"/>',
     more_vert:
       '<circle cx="12" cy="6" r="1.65" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.65" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="1.65" fill="currentColor" stroke="none"/>',
+    menu:
+      '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/>',
   };
 
   function icon(name, opts) {
@@ -245,7 +263,8 @@
   const state = {
     lang: detectInitialLang(),
     view: 'after',
-    theme: 'light',
+    splitPct: 50,
+    mobileTheme: 'light',
     nav: 'inbox',
     filter: 'focus',
     searchQuery: '',
@@ -390,13 +409,16 @@
       .join('');
   }
 
-  // ── Mount Static Window Shell Once so Spring Transitions Animate In Place ──
+  // ── Mount Static Window Shell Into Both Light & Dark Layers for 100% Pixel Alignment ──
   function renderShellOnce() {
     const dict = tr();
-    const mailLogoSvg = `
+    const gmailLogoSvg = `
       <svg class="gq-brand-logo" width="28" height="22" viewBox="0 0 28 22" fill="none" aria-hidden="true">
-        <rect x="2" y="2" width="24" height="18" rx="4" fill="#1A73E8"/>
-        <path d="M4.2 5.2 14 12.2l9.8-7" stroke="#D3E3FD" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M2 20V7l4.5 3.4V20H2z" fill="#4285F4"/>
+        <path d="M26 20V7l-4.5 3.4V20H26z" fill="#34A853"/>
+        <path d="M21.5 10.4V4.8L26 1.5V7l-4.5 3.4z" fill="#FBBC04"/>
+        <path d="M6.5 10.4V4.8L14 10.5l7.5-5.7v5.6L14 16.1l-7.5-5.7z" fill="#EA4335"/>
+        <path d="M2 7V1.5l4.5 3.3v5.6L2 7z" fill="#C5221F"/>
       </svg>`;
 
     const avatarSvg = `
@@ -432,155 +454,224 @@
       )
       .join('');
 
-    appMount.innerHTML = `
-      <div class="gq-macos-bar" aria-hidden="true">
-        <div class="gq-traffic-lights">
-          <span class="gq-mac-dot gq-mac-dot--close"></span>
-          <span class="gq-mac-dot gq-mac-dot--min"></span>
-          <span class="gq-mac-dot gq-mac-dot--max"></span>
-        </div>
-      </div>
+    eachMount((mount) => {
+      const layerKey = mount.dataset.gqApp || 'light';
+      const settingsId = `gq-settings-popover-${layerKey}`;
+      const whyId = `gq-why-region-${layerKey}`;
 
-      <div class="gq-topbar">
-        <div class="gq-brand">
-          ${mailLogoSvg}
-          <span class="gq-brand-text" data-i18n="brandName">${escapeHtml(dict.brandName)}</span>
-        </div>
-
-        <div class="gq-search-wrap">
-          ${icon('search')}
-          <input
-            type="search"
-            class="gq-search-input"
-            data-search-input
-            placeholder="${escapeHtml(dict.searchPlaceholder)}"
-            aria-label="${escapeHtml(dict.searchPlaceholder)}"
-            autocomplete="off"
-          >
-          <button type="button" class="gq-search-tune" data-action="toggle-settings" aria-label="${escapeHtml(dict.searchTuneLabel)}">
-            ${icon('tune')}
-          </button>
-        </div>
-
-        <div class="gq-topbar-actions">
-          <div class="gq-lang-toggle" role="group" data-lang-group aria-label="${escapeHtml(dict.langGroupLabel)}">
-            <button type="button" class="gq-lang-btn" data-action="set-lang" data-lang-target="en" aria-pressed="${state.lang === 'en'}" aria-label="${escapeHtml(dict.langEnLabel)}">${dict.langEn}</button>
-            <button type="button" class="gq-lang-btn" data-action="set-lang" data-lang-target="zh" aria-pressed="${state.lang === 'zh'}" aria-label="${escapeHtml(dict.langZhLabel)}">${dict.langZh}</button>
+      mount.innerHTML = `
+        <div class="gq-topbar">
+          <div class="gq-brand">
+            <span class="gq-brand-menu" aria-hidden="true">${icon('menu')}</span>
+            ${gmailLogoSvg}
+            <span class="gq-brand-text" data-i18n="brandName">${escapeHtml(dict.brandName)}</span>
           </div>
 
-          <div class="gq-sunmoon-toggle" role="group" data-theme-group aria-label="${escapeHtml(dict.themeGroupLabel)}">
-            <button type="button" class="gq-sunmoon-btn" data-action="set-theme" data-theme-target="light" aria-pressed="true" aria-label="${escapeHtml(dict.lightMode)}" title="${escapeHtml(dict.lightMode)}">
-              ${icon('light_mode', { small: true })}
-            </button>
-            <button type="button" class="gq-sunmoon-btn" data-action="set-theme" data-theme-target="dark" aria-pressed="false" aria-label="${escapeHtml(dict.darkMode)}" title="${escapeHtml(dict.darkMode)}">
-              ${icon('dark_mode', { small: true })}
+          <div class="gq-search-wrap">
+            ${icon('search')}
+            <input
+              type="search"
+              class="gq-search-input"
+              data-search-input
+              placeholder="${escapeHtml(dict.searchPlaceholder)}"
+              aria-label="${escapeHtml(dict.searchPlaceholder)}"
+              autocomplete="off"
+            >
+            <button type="button" class="gq-search-tune" data-action="toggle-settings" aria-label="${escapeHtml(dict.searchTuneLabel)}">
+              ${icon('tune')}
             </button>
           </div>
 
-          <div class="gq-settings-wrap">
-            <button type="button" class="gq-icon-circle-btn" data-action="toggle-settings" aria-expanded="false" aria-controls="gq-settings-popover" aria-label="${escapeHtml(dict.settingsBtnLabel)}" title="${escapeHtml(dict.settingsBtnLabel)}">
-              ${icon('settings')}
-            </button>
-            <div id="gq-settings-popover" class="gq-settings-popover" role="region" aria-label="${escapeHtml(dict.settingsTitle)}" hidden>
-              <p class="gq-settings-title" data-settings-title>${escapeHtml(dict.settingsTitle)}</p>
-              <ul class="gq-shortcut-list" data-shortcut-list role="list">
-                ${renderShortcutsHTML()}
-              </ul>
-            </div>
-          </div>
-
-          <span class="gq-avatar" role="img" aria-label="Tomas Chen">${avatarSvg}</span>
-        </div>
-      </div>
-
-      <div class="gq-workspace">
-        <nav class="gq-nav-rail" data-nav-rail aria-label="${escapeHtml(dict.navAria)}" style="--nav-index: 0;">
-          <span class="gq-nav-indicator" aria-hidden="true"></span>
-          ${navHtml}
-        </nav>
-
-        <div class="gq-main-col">
-          <div class="gq-filter-bar" data-filter-bar>
-            <div class="gq-filter-group" role="group" data-filter-group aria-label="${escapeHtml(dict.filterGroupAria)}">
-              <span class="gq-filter-indicator" aria-hidden="true"></span>
-              <button type="button" class="gq-filter-btn" data-action="filter" data-filter-opt="focus" aria-pressed="true">
-                ${icon('target', { small: true })}
-                <span data-filter-label="focus">${escapeHtml(dict.filters.focus)}</span>
-                <span class="gq-filter-count" data-filter-count="focus">2</span>
+          <div class="gq-topbar-actions">
+            <div class="gq-settings-wrap">
+              <button type="button" class="gq-icon-circle-btn" data-action="toggle-settings" aria-expanded="false" aria-controls="${settingsId}" aria-label="${escapeHtml(dict.settingsBtnLabel)}" title="${escapeHtml(dict.settingsBtnLabel)}">
+                ${icon('settings')}
               </button>
-              <button type="button" class="gq-filter-btn" data-action="filter" data-filter-opt="all" aria-pressed="false">
-                ${icon('layers', { small: true })}
-                <span data-filter-label="all">${escapeHtml(dict.filters.all)}</span>
-                <span class="gq-filter-count" data-filter-count="all">8</span>
-              </button>
-              <button type="button" class="gq-filter-btn" data-action="filter" data-filter-opt="waiting" aria-pressed="false">
-                ${icon('schedule', { small: true })}
-                <span data-filter-label="waiting">${escapeHtml(dict.filters.waiting)}</span>
-                <span class="gq-filter-count" data-filter-count="waiting">1</span>
-              </button>
+              <div id="${settingsId}" class="gq-settings-popover" data-settings-popover role="region" aria-label="${escapeHtml(dict.quickSettingsTitle)}" hidden>
+                <p class="gq-settings-title" data-qs-title>${escapeHtml(dict.quickSettingsTitle)}</p>
+                <div class="gq-qs-section">
+                  <span class="gq-qs-label" data-qs-theme-label>${escapeHtml(dict.quickSettingsTheme)}</span>
+                  <div class="gq-qs-seg" role="group" data-qs-theme-group aria-label="${escapeHtml(dict.quickSettingsTheme)}">
+                    <button type="button" class="gq-qs-btn" data-action="set-split-preset" data-split-preset="light" aria-pressed="false">${escapeHtml(dict.themeOptLight)}</button>
+                    <button type="button" class="gq-qs-btn" data-action="set-split-preset" data-split-preset="split" aria-pressed="true">${escapeHtml(dict.themeOptSplit)}</button>
+                    <button type="button" class="gq-qs-btn" data-action="set-split-preset" data-split-preset="dark" aria-pressed="false">${escapeHtml(dict.themeOptDark)}</button>
+                  </div>
+                </div>
+                <div class="gq-qs-section">
+                  <span class="gq-qs-label" data-qs-lang-label>${escapeHtml(dict.quickSettingsLang)}</span>
+                  <div class="gq-qs-seg" role="group" data-qs-lang-group aria-label="${escapeHtml(dict.quickSettingsLang)}">
+                    <button type="button" class="gq-qs-btn" data-action="set-lang" data-lang-target="en" aria-pressed="${state.lang === 'en'}">${dict.langEn}</button>
+                    <button type="button" class="gq-qs-btn" data-action="set-lang" data-lang-target="zh" aria-pressed="${state.lang === 'zh'}">${dict.langZh}</button>
+                  </div>
+                </div>
+                <div class="gq-qs-divider" aria-hidden="true"></div>
+                <p class="gq-settings-title" data-settings-title>${escapeHtml(dict.settingsTitle)}</p>
+                <ul class="gq-shortcut-list" data-shortcut-list role="list">
+                  ${renderShortcutsHTML()}
+                </ul>
+              </div>
             </div>
 
-            <button type="button" class="gq-why-btn" data-action="toggle-why" aria-expanded="false" aria-controls="gq-why-region" aria-label="${escapeHtml(dict.whyFocusAria)}">
-              ${icon('info', { small: true })}
-              <span data-why-label>${escapeHtml(dict.whyFocus)}</span>
-            </button>
+            <span class="gq-avatar" role="img" aria-label="Tomas Chen">${avatarSvg}</span>
           </div>
+        </div>
 
-          <div id="gq-why-region" data-why-region></div>
+        <div class="gq-workspace">
+          <nav class="gq-nav-rail" data-nav-rail aria-label="${escapeHtml(dict.navAria)}" style="--nav-index: 0;">
+            <span class="gq-nav-indicator" aria-hidden="true"></span>
+            ${navHtml}
+          </nav>
 
-          <div class="gq-content-slot" data-content-slot></div>
-
-          <div class="gq-dock" role="toolbar" data-dock-toolbar aria-label="${escapeHtml(dict.dockAria)}">
-            <div class="gq-dock-controls">
-              <button type="button" class="gq-dock-icon-btn" data-action="dock-archive" aria-label="${escapeHtml(dict.dock.archiveAria)}" title="${escapeHtml(dict.dock.archive)} (E)">
-                ${icon('archive')}
-              </button>
-
-              <button type="button" class="gq-dial-btn" data-action="cycle-dial" aria-label="${escapeHtml(dict.dialLabel(dict.snoozeDetents[state.snoozeStep].full))}">
-                <svg class="gq-dial-ticks" viewBox="0 0 50 50" aria-hidden="true">
-                  <circle data-dial-tick="0" cx="10.5" cy="11.5" r="2" fill="currentColor"></circle>
-                  <circle data-dial-tick="1" cx="25" cy="5.5" r="2" fill="currentColor"></circle>
-                  <circle data-dial-tick="2" cx="39.5" cy="11.5" r="2" fill="currentColor"></circle>
-                </svg>
-                <span class="gq-dial-knob" aria-hidden="true">
-                  <span class="gq-dial-needle"></span>
-                </span>
-              </button>
-
-              <div class="gq-snooze-chips" role="group" data-snooze-group aria-label="${escapeHtml(dict.snoozeGroupAria)}">
-                ${chipsHtml}
+          <div class="gq-main-col">
+            <div class="gq-filter-bar" data-filter-bar>
+              <div class="gq-filter-group" role="group" data-filter-group aria-label="${escapeHtml(dict.filterGroupAria)}">
+                <span class="gq-filter-indicator" aria-hidden="true"></span>
+                <button type="button" class="gq-filter-btn" data-action="filter" data-filter-opt="focus" aria-pressed="true">
+                  ${icon('target', { small: true })}
+                  <span data-filter-label="focus">${escapeHtml(dict.filters.focus)}</span>
+                  <span class="gq-filter-count" data-filter-count="focus">2</span>
+                </button>
+                <button type="button" class="gq-filter-btn" data-action="filter" data-filter-opt="all" aria-pressed="false">
+                  ${icon('layers', { small: true })}
+                  <span data-filter-label="all">${escapeHtml(dict.filters.all)}</span>
+                  <span class="gq-filter-count" data-filter-count="all">8</span>
+                </button>
+                <button type="button" class="gq-filter-btn" data-action="filter" data-filter-opt="waiting" aria-pressed="false">
+                  ${icon('schedule', { small: true })}
+                  <span data-filter-label="waiting">${escapeHtml(dict.filters.waiting)}</span>
+                  <span class="gq-filter-count" data-filter-count="waiting">1</span>
+                </button>
               </div>
 
-              <button type="button" class="gq-dock-icon-btn gq-dock-icon-btn--star" data-action="dock-star" aria-pressed="false" aria-label="${escapeHtml(dict.dock.keepAria)}" title="${escapeHtml(dict.dock.keep)} (K)">
-                <span data-dock-star-icon>${icon('star')}</span>
-              </button>
-
-              <button type="button" class="gq-dock-icon-btn" data-action="dock-reply" aria-label="${escapeHtml(dict.dock.replyAria)}" title="${escapeHtml(dict.dock.reply)} (R)">
-                ${icon('reply')}
+              <button type="button" class="gq-why-btn" data-action="toggle-why" aria-expanded="false" aria-controls="${whyId}" aria-label="${escapeHtml(dict.whyFocusAria)}">
+                ${icon('info', { small: true })}
+                <span data-why-label>${escapeHtml(dict.whyFocus)}</span>
               </button>
             </div>
 
-            <div class="gq-dock-feedback" data-dock-feedback></div>
+            <div id="${whyId}" data-why-region></div>
+
+            <div class="gq-content-slot" data-content-slot></div>
+
+            <div class="gq-dock" role="toolbar" data-dock-toolbar aria-label="${escapeHtml(dict.dockAria)}">
+              <div class="gq-dock-controls">
+                <button type="button" class="gq-dock-icon-btn" data-action="dock-archive" aria-label="${escapeHtml(dict.dock.archiveAria)}" title="${escapeHtml(dict.dock.archive)} (E)">
+                  ${icon('archive')}
+                </button>
+
+                <button type="button" class="gq-dial-btn" data-action="cycle-dial" aria-label="${escapeHtml(dict.dialLabel(dict.snoozeDetents[state.snoozeStep].full))}">
+                  <svg class="gq-dial-ticks" viewBox="0 0 50 50" aria-hidden="true">
+                    <circle data-dial-tick="0" cx="10.5" cy="11.5" r="2" fill="currentColor"></circle>
+                    <circle data-dial-tick="1" cx="25" cy="5.5" r="2" fill="currentColor"></circle>
+                    <circle data-dial-tick="2" cx="39.5" cy="11.5" r="2" fill="currentColor"></circle>
+                  </svg>
+                  <span class="gq-dial-knob" aria-hidden="true">
+                    <span class="gq-dial-needle"></span>
+                  </span>
+                </button>
+
+                <div class="gq-snooze-chips" role="group" data-snooze-group aria-label="${escapeHtml(dict.snoozeGroupAria)}">
+                  ${chipsHtml}
+                </div>
+
+                <button type="button" class="gq-dock-icon-btn gq-dock-icon-btn--star" data-action="dock-star" aria-pressed="false" aria-label="${escapeHtml(dict.dock.keepAria)}" title="${escapeHtml(dict.dock.keep)} (K)">
+                  <span data-dock-star-icon>${icon('star')}</span>
+                </button>
+
+                <button type="button" class="gq-dock-icon-btn" data-action="dock-reply" aria-label="${escapeHtml(dict.dock.replyAria)}" title="${escapeHtml(dict.dock.reply)} (R)">
+                  ${icon('reply')}
+                </button>
+              </div>
+
+              <div class="gq-dock-feedback" data-dock-feedback></div>
+            </div>
           </div>
         </div>
-      </div>
-    `;
+      `;
+    });
   }
 
-  // ── Granular In-Place Updaters (Preserves CSS Spring Transitions) ──
-  function updateThemeUI() {
-    windowEl.dataset.theme = state.theme;
-    appMount.querySelectorAll('.gq-sunmoon-btn').forEach((btn) => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.themeTarget === state.theme));
+  // ── Granular In-Place Updaters (Sync Both Light & Dark Layers Pixel-for-Pixel) ──
+  function getSplitPreset() {
+    if (window.innerWidth <= 767) {
+      return state.mobileTheme === 'dark' ? 'dark' : 'light';
+    }
+    if (state.splitPct >= 100) return 'light';
+    if (state.splitPct <= 0) return 'dark';
+    return 'split';
+  }
+
+  function updateSplitUI() {
+    const dict = tr();
+    const pct = Math.max(0, Math.min(100, Number(state.splitPct)));
+    const rounded = Math.round(pct);
+    splitViewport.style.setProperty('--split-pct', `${pct}%`);
+    splitViewport.classList.toggle('is-full-dark', pct <= 0.05);
+    splitViewport.classList.toggle('is-full-light', pct >= 99.95);
+    windowEl.dataset.mobileTheme = state.mobileTheme;
+
+    const isMobile = window.innerWidth <= 767;
+    if (lightLayer && darkLayer) {
+      if (isMobile) {
+        const isDark = state.mobileTheme === 'dark';
+        lightLayer.inert = isDark;
+        darkLayer.inert = !isDark;
+        if (isDark) {
+          lightLayer.setAttribute('aria-hidden', 'true');
+          darkLayer.removeAttribute('aria-hidden');
+        } else {
+          darkLayer.setAttribute('aria-hidden', 'true');
+          lightLayer.removeAttribute('aria-hidden');
+        }
+      } else if (pct <= 0.05) {
+        lightLayer.inert = true;
+        lightLayer.setAttribute('aria-hidden', 'true');
+        darkLayer.inert = false;
+        darkLayer.removeAttribute('aria-hidden');
+      } else if (pct >= 99.95) {
+        darkLayer.inert = true;
+        darkLayer.setAttribute('aria-hidden', 'true');
+        lightLayer.inert = false;
+        lightLayer.removeAttribute('aria-hidden');
+      } else {
+        // Both sides interactive during split; hide duplicate layer from screen readers
+        lightLayer.inert = false;
+        darkLayer.inert = false;
+        lightLayer.removeAttribute('aria-hidden');
+        darkLayer.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    if (splitHandle) {
+      splitHandle.setAttribute('aria-label', dict.splitHandleLabel);
+      splitHandle.setAttribute('aria-valuenow', String(rounded));
+      splitHandle.setAttribute('aria-valuetext', dict.splitHandleValue(rounded));
+    }
+
+    mobileThemeButtons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.mobileThemeTarget === state.mobileTheme));
     });
+
+    const activePreset = getSplitPreset();
+    eachMount((mount) => {
+      mount.querySelectorAll('[data-split-preset]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.splitPreset === activePreset));
+      });
+    });
+  }
+
+  function setSplitPct(nextPct) {
+    const clamped = Math.max(0, Math.min(100, Number(nextPct)));
+    state.splitPct = Math.round(clamped * 10) / 10;
+    if (state.splitPct <= 0) state.mobileTheme = 'dark';
+    else if (state.splitPct >= 100) state.mobileTheme = 'light';
+    updateSplitUI();
   }
 
   function updateNavUI() {
     const dict = tr();
     windowEl.dataset.nav = state.nav;
-    const navRail = appMount.querySelector('.gq-nav-rail');
     const idx = Math.max(0, NAV_ITEMS.findIndex((item) => item.id === state.nav));
-    if (navRail) navRail.style.setProperty('--nav-index', String(idx));
 
     const starredCount = state.threads.filter((t) => t.status !== 'archived' && t.starred).length;
     const snoozedCount = state.threads.filter((t) => t.status === 'snoozed').length;
@@ -593,125 +684,140 @@
       drafts: '',
     };
 
-    appMount.querySelectorAll('.gq-nav-btn').forEach((btn) => {
-      const id = btn.dataset.navId;
-      const isActive = id === state.nav;
-      if (isActive) btn.setAttribute('aria-current', 'page');
-      else btn.removeAttribute('aria-current');
-      btn.setAttribute('aria-label', dict.nav[id]);
-      const labelEl = btn.querySelector('[data-nav-label]');
-      if (labelEl) labelEl.textContent = dict.nav[id];
-      const itemMeta = NAV_ITEMS.find((n) => n.id === id);
-      const iconSlot = btn.querySelector('.gq-nav-icon');
-      if (iconSlot && itemMeta) {
-        iconSlot.innerHTML = icon(itemMeta.icon, { filled: isActive });
-      }
-      const countEl = btn.querySelector('[data-nav-count]');
-      if (countEl) countEl.textContent = countMap[id] || '';
+    eachMount((mount) => {
+      const navRail = mount.querySelector('.gq-nav-rail');
+      if (navRail) navRail.style.setProperty('--nav-index', String(idx));
+
+      mount.querySelectorAll('.gq-nav-btn').forEach((btn) => {
+        const id = btn.dataset.navId;
+        const isActive = id === state.nav;
+        if (isActive) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+        btn.setAttribute('aria-label', dict.nav[id]);
+        const labelEl = btn.querySelector('[data-nav-label]');
+        if (labelEl) labelEl.textContent = dict.nav[id];
+        const itemMeta = NAV_ITEMS.find((n) => n.id === id);
+        const iconSlot = btn.querySelector('.gq-nav-icon');
+        if (iconSlot && itemMeta) {
+          iconSlot.innerHTML = icon(itemMeta.icon, { filled: isActive });
+        }
+        const countEl = btn.querySelector('[data-nav-count]');
+        if (countEl) countEl.textContent = countMap[id] || '';
+      });
     });
   }
 
   function positionFilterIndicator() {
-    const group = appMount.querySelector('.gq-filter-group');
-    const indicator = appMount.querySelector('.gq-filter-indicator');
-    const activeBtn = appMount.querySelector(`.gq-filter-btn[data-filter-opt="${state.filter}"]`);
-    if (!group || !indicator || !activeBtn) return;
-    const x = activeBtn.offsetLeft;
-    const w = activeBtn.offsetWidth;
-    indicator.style.transform = `translateX(${x}px)`;
-    indicator.style.width = `${w}px`;
+    eachMount((mount) => {
+      const group = mount.querySelector('.gq-filter-group');
+      const indicator = mount.querySelector('.gq-filter-indicator');
+      const activeBtn = mount.querySelector(`.gq-filter-btn[data-filter-opt="${state.filter}"]`);
+      if (!group || !indicator || !activeBtn) return;
+      const x = activeBtn.offsetLeft;
+      const w = activeBtn.offsetWidth;
+      indicator.style.transform = `translateX(${x}px)`;
+      indicator.style.width = `${w}px`;
+    });
   }
 
   function updateFilterUI() {
     const dict = tr();
     windowEl.dataset.filter = state.filter;
-    const filterBar = appMount.querySelector('[data-filter-bar]');
-    if (filterBar) {
-      filterBar.hidden = state.nav !== 'inbox' || Boolean(state.openThreadId);
-    }
-
     const counts = {
       focus: getFilterCount('focus'),
       all: getFilterCount('all'),
       waiting: getFilterCount('waiting'),
     };
-    ['focus', 'all', 'waiting'].forEach((key) => {
-      const btn = appMount.querySelector(`.gq-filter-btn[data-filter-opt="${key}"]`);
-      const labelEl = appMount.querySelector(`[data-filter-label="${key}"]`);
-      const countEl = appMount.querySelector(`[data-filter-count="${key}"]`);
-      if (labelEl) labelEl.textContent = dict.filters[key];
-      if (btn) {
-        btn.setAttribute('aria-pressed', String(state.filter === key));
-        btn.setAttribute('aria-label', dict.filterCountLabel(dict.filters[key], counts[key]));
-      }
-      if (countEl) countEl.textContent = String(counts[key]);
-    });
 
-    const whyBtn = appMount.querySelector('[data-action="toggle-why"]');
-    if (whyBtn) {
-      whyBtn.hidden = state.filter !== 'focus';
-      whyBtn.setAttribute('aria-expanded', String(state.whyFocusOpen));
-      whyBtn.setAttribute('aria-label', dict.whyFocusAria);
-      const whyLabel = whyBtn.querySelector('[data-why-label]');
-      if (whyLabel) whyLabel.textContent = dict.whyFocus;
-    }
+    eachMount((mount) => {
+      const filterBar = mount.querySelector('[data-filter-bar]');
+      if (filterBar) {
+        filterBar.hidden = state.nav !== 'inbox' || Boolean(state.openThreadId);
+      }
+
+      ['focus', 'all', 'waiting'].forEach((key) => {
+        const btn = mount.querySelector(`.gq-filter-btn[data-filter-opt="${key}"]`);
+        const labelEl = mount.querySelector(`[data-filter-label="${key}"]`);
+        const countEl = mount.querySelector(`[data-filter-count="${key}"]`);
+        if (labelEl) labelEl.textContent = dict.filters[key];
+        if (btn) {
+          btn.setAttribute('aria-pressed', String(state.filter === key));
+          btn.setAttribute('aria-label', dict.filterCountLabel(dict.filters[key], counts[key]));
+        }
+        if (countEl) countEl.textContent = String(counts[key]);
+      });
+
+      const whyBtn = mount.querySelector('[data-action="toggle-why"]');
+      if (whyBtn) {
+        whyBtn.hidden = state.filter !== 'focus';
+        whyBtn.setAttribute('aria-expanded', String(state.whyFocusOpen));
+        whyBtn.setAttribute('aria-label', dict.whyFocusAria);
+        const whyLabel = whyBtn.querySelector('[data-why-label]');
+        if (whyLabel) whyLabel.textContent = dict.whyFocus;
+      }
+    });
 
     requestAnimationFrame(positionFilterIndicator);
   }
 
   function updateWhyPopover() {
     const dict = tr();
-    const region = appMount.querySelector('[data-why-region]');
-    if (!region) return;
     const show = state.whyFocusOpen && state.nav === 'inbox' && state.filter === 'focus' && !state.openThreadId;
-    if (!show) {
-      region.innerHTML = '';
-      return;
+    let html = '';
+    if (show) {
+      const target = state.threads.find((t) => t.status === 'inbox' && t.bucket === 'focus' && getThreadCopy(t).focusReason);
+      if (!target) {
+        html = `
+          <div class="gq-why-popover" role="region" aria-label="${escapeHtml(dict.announce.focusExplanation)}">
+            <div class="gq-why-copy">
+              <span class="gq-why-eyebrow">${escapeHtml(dict.whyFocus)}</span>
+              <span class="gq-why-reason">${escapeHtml(dict.whyFocusEmpty)}</span>
+            </div>
+          </div>`;
+      } else {
+        const copy = getThreadCopy(target);
+        html = `
+          <div class="gq-why-popover" role="region" aria-label="${escapeHtml(dict.announce.focusExplanationFor(copy.subject))}">
+            <div class="gq-why-copy">
+              <span class="gq-why-eyebrow">${escapeHtml(dict.whyFocus)} · ${escapeHtml(target.sender)}</span>
+              <span class="gq-why-reason">${escapeHtml(copy.focusReason)}</span>
+            </div>
+            <button type="button" class="gq-demote-btn" data-action="demote-focus" data-thread-id="${escapeHtml(target.id)}" aria-label="${escapeHtml(dict.moveOutOfFocus)}: ${escapeHtml(copy.subject)}">
+              ${escapeHtml(dict.moveOutOfFocus)}
+            </button>
+          </div>`;
+      }
     }
-    const target = state.threads.find((t) => t.status === 'inbox' && t.bucket === 'focus' && getThreadCopy(t).focusReason);
-    if (!target) {
-      region.innerHTML = `
-        <div class="gq-why-popover" role="region" aria-label="${escapeHtml(dict.announce.focusExplanation)}">
-          <div class="gq-why-copy">
-            <span class="gq-why-eyebrow">${escapeHtml(dict.whyFocus)}</span>
-            <span class="gq-why-reason">${escapeHtml(dict.whyFocusEmpty)}</span>
-          </div>
-        </div>`;
-      return;
-    }
-    const copy = getThreadCopy(target);
-    region.innerHTML = `
-      <div class="gq-why-popover" role="region" aria-label="${escapeHtml(dict.announce.focusExplanationFor(copy.subject))}">
-        <div class="gq-why-copy">
-          <span class="gq-why-eyebrow">${escapeHtml(dict.whyFocus)} · ${escapeHtml(target.sender)}</span>
-          <span class="gq-why-reason">${escapeHtml(copy.focusReason)}</span>
-        </div>
-        <button type="button" class="gq-demote-btn" data-action="demote-focus" data-thread-id="${escapeHtml(target.id)}" aria-label="${escapeHtml(dict.moveOutOfFocus)}: ${escapeHtml(copy.subject)}">
-          ${escapeHtml(dict.moveOutOfFocus)}
-        </button>
-      </div>`;
+
+    eachMount((mount) => {
+      const region = mount.querySelector('[data-why-region]');
+      if (region) region.innerHTML = html;
+    });
   }
 
   function updateSnoozeUI() {
     const dict = tr();
     windowEl.dataset.snoozeStep = String(state.snoozeStep);
     const detent = dict.snoozeDetents[state.snoozeStep];
-    const dialBtn = appMount.querySelector('[data-action="cycle-dial"]');
-    if (dialBtn) {
-      dialBtn.setAttribute('aria-label', dict.dialLabel(detent.full));
-      dialBtn.querySelectorAll('[data-dial-tick]').forEach((dot) => {
-        dot.classList.toggle('gq-dial-tick--active', Number(dot.dataset.dialTick) === state.snoozeStep);
-      });
-    }
-    appMount.querySelectorAll('.gq-snooze-chip').forEach((chip) => {
-      const idx = Number(chip.dataset.snoozeIdx);
-      const item = dict.snoozeDetents[idx];
-      chip.setAttribute('aria-pressed', String(idx === state.snoozeStep));
-      if (item) {
-        chip.setAttribute('aria-label', dict.snoozeChipAria(item.label, item.until));
-        const lbl = chip.querySelector('[data-snooze-chip-label]');
-        if (lbl) lbl.textContent = item.label;
+
+    eachMount((mount) => {
+      const dialBtn = mount.querySelector('[data-action="cycle-dial"]');
+      if (dialBtn) {
+        dialBtn.setAttribute('aria-label', dict.dialLabel(detent.full));
+        dialBtn.querySelectorAll('[data-dial-tick]').forEach((dot) => {
+          dot.classList.toggle('gq-dial-tick--active', Number(dot.dataset.dialTick) === state.snoozeStep);
+        });
       }
+      mount.querySelectorAll('.gq-snooze-chip').forEach((chip) => {
+        const idx = Number(chip.dataset.snoozeIdx);
+        const item = dict.snoozeDetents[idx];
+        chip.setAttribute('aria-pressed', String(idx === state.snoozeStep));
+        if (item) {
+          chip.setAttribute('aria-label', dict.snoozeChipAria(item.label, item.until));
+          const lbl = chip.querySelector('[data-snooze-chip-label]');
+          if (lbl) lbl.textContent = item.label;
+        }
+      });
     });
   }
 
@@ -719,31 +825,34 @@
     const dict = tr();
     const target = getActiveTarget();
     const disabled = !target;
-    const archBtn = appMount.querySelector('[data-action="dock-archive"]');
-    const starBtn = appMount.querySelector('[data-action="dock-star"]');
-    const starSlot = appMount.querySelector('[data-dock-star-icon]');
-    const replyBtn = appMount.querySelector('[data-action="dock-reply"]');
+    const isStarred = Boolean(target && target.starred);
 
-    if (archBtn) {
-      archBtn.disabled = disabled;
-      archBtn.setAttribute('aria-label', dict.dock.archiveAria);
-      archBtn.setAttribute('title', `${dict.dock.archive} (E)`);
-    }
-    if (replyBtn) {
-      replyBtn.disabled = disabled;
-      replyBtn.setAttribute('aria-label', dict.dock.replyAria);
-      replyBtn.setAttribute('title', `${dict.dock.reply} (R)`);
-    }
-    if (starBtn) {
-      starBtn.disabled = disabled;
-      const isStarred = Boolean(target && target.starred);
-      starBtn.setAttribute('aria-pressed', String(isStarred));
-      starBtn.setAttribute('aria-label', isStarred ? dict.dock.unkeepAria : dict.dock.keepAria);
-      starBtn.setAttribute('title', `${isStarred ? dict.dock.unkeep : dict.dock.keep} (K)`);
-      if (starSlot) starSlot.innerHTML = icon('star', { filled: isStarred });
-    }
-    appMount.querySelectorAll('.gq-snooze-chip').forEach((chip) => {
-      chip.disabled = disabled;
+    eachMount((mount) => {
+      const archBtn = mount.querySelector('[data-action="dock-archive"]');
+      const starBtn = mount.querySelector('[data-action="dock-star"]');
+      const starSlot = mount.querySelector('[data-dock-star-icon]');
+      const replyBtn = mount.querySelector('[data-action="dock-reply"]');
+
+      if (archBtn) {
+        archBtn.disabled = disabled;
+        archBtn.setAttribute('aria-label', dict.dock.archiveAria);
+        archBtn.setAttribute('title', `${dict.dock.archive} (E)`);
+      }
+      if (replyBtn) {
+        replyBtn.disabled = disabled;
+        replyBtn.setAttribute('aria-label', dict.dock.replyAria);
+        replyBtn.setAttribute('title', `${dict.dock.reply} (R)`);
+      }
+      if (starBtn) {
+        starBtn.disabled = disabled;
+        starBtn.setAttribute('aria-pressed', String(isStarred));
+        starBtn.setAttribute('aria-label', isStarred ? dict.dock.unkeepAria : dict.dock.keepAria);
+        starBtn.setAttribute('title', `${isStarred ? dict.dock.unkeep : dict.dock.keep} (K)`);
+        if (starSlot) starSlot.innerHTML = icon('star', { filled: isStarred });
+      }
+      mount.querySelectorAll('.gq-snooze-chip').forEach((chip) => {
+        chip.disabled = disabled;
+      });
     });
   }
 
@@ -763,43 +872,80 @@
 
   function updateDockFeedback() {
     const dict = tr();
-    const slot = appMount.querySelector('[data-dock-feedback]');
-    if (!slot) return;
+    let html = `<span class="gq-dock-hint">${escapeHtml(dict.dock.hint)}</span>`;
     if (state.snackbar) {
       const msg = formatSnackbarMessage(state.snackbar);
       const undoBtn = state.snackbar.canUndo
         ? `<button type="button" class="gq-snackbar-undo" data-action="undo" aria-label="${escapeHtml(dict.dock.undoAria)}">${icon('undo', { small: true })}<span>${escapeHtml(dict.dock.undo)}</span></button>`
         : '';
-      slot.innerHTML = `
+      html = `
         <div class="gq-snackbar" role="status">
           <span class="gq-snackbar-text">${escapeHtml(msg)}</span>
           ${undoBtn}
         </div>`;
-    } else {
-      slot.innerHTML = `<span class="gq-dock-hint">${escapeHtml(dict.dock.hint)}</span>`;
     }
+
+    eachMount((mount) => {
+      const slot = mount.querySelector('[data-dock-feedback]');
+      if (slot) slot.innerHTML = html;
+    });
   }
 
   function updateSettingsUI() {
     const dict = tr();
-    const pop = appMount.querySelector('#gq-settings-popover');
-    const btns = appMount.querySelectorAll('[data-action="toggle-settings"]');
-    if (pop) {
-      pop.hidden = !state.settingsOpen;
-      pop.setAttribute('aria-label', dict.settingsTitle);
-      const titleEl = pop.querySelector('[data-settings-title]');
-      if (titleEl) titleEl.textContent = dict.settingsTitle;
-      const listEl = pop.querySelector('[data-shortcut-list]');
-      if (listEl) listEl.innerHTML = renderShortcutsHTML();
-    }
-    btns.forEach((b) => {
-      if (b.hasAttribute('aria-expanded')) {
-        b.setAttribute('aria-expanded', String(state.settingsOpen));
-        b.setAttribute('aria-label', dict.settingsBtnLabel);
-        b.setAttribute('title', dict.settingsBtnLabel);
-      } else {
-        b.setAttribute('aria-label', dict.searchTuneLabel);
+    const activePreset = getSplitPreset();
+    const shortcutsHtml = renderShortcutsHTML();
+
+    eachMount((mount) => {
+      const pop = mount.querySelector('[data-settings-popover]');
+      const btns = mount.querySelectorAll('[data-action="toggle-settings"]');
+      if (pop) {
+        pop.hidden = !state.settingsOpen;
+        pop.setAttribute('aria-label', dict.quickSettingsTitle);
+        const qsTitle = pop.querySelector('[data-qs-title]');
+        if (qsTitle) qsTitle.textContent = dict.quickSettingsTitle;
+        const themeLbl = pop.querySelector('[data-qs-theme-label]');
+        if (themeLbl) themeLbl.textContent = dict.quickSettingsTheme;
+        const themeGroup = pop.querySelector('[data-qs-theme-group]');
+        if (themeGroup) themeGroup.setAttribute('aria-label', dict.quickSettingsTheme);
+        const langLbl = pop.querySelector('[data-qs-lang-label]');
+        if (langLbl) langLbl.textContent = dict.quickSettingsLang;
+        const langGroup = pop.querySelector('[data-qs-lang-group]');
+        if (langGroup) langGroup.setAttribute('aria-label', dict.quickSettingsLang);
+
+        const lightOpt = pop.querySelector('[data-split-preset="light"]');
+        if (lightOpt) {
+          lightOpt.textContent = dict.themeOptLight;
+          lightOpt.setAttribute('aria-pressed', String(activePreset === 'light'));
+        }
+        const splitOpt = pop.querySelector('[data-split-preset="split"]');
+        if (splitOpt) {
+          splitOpt.textContent = dict.themeOptSplit;
+          splitOpt.setAttribute('aria-pressed', String(activePreset === 'split'));
+        }
+        const darkOpt = pop.querySelector('[data-split-preset="dark"]');
+        if (darkOpt) {
+          darkOpt.textContent = dict.themeOptDark;
+          darkOpt.setAttribute('aria-pressed', String(activePreset === 'dark'));
+        }
+        pop.querySelectorAll('[data-lang-target]').forEach((lb) => {
+          lb.setAttribute('aria-pressed', String(lb.dataset.langTarget === state.lang));
+        });
+
+        const titleEl = pop.querySelector('[data-settings-title]');
+        if (titleEl) titleEl.textContent = dict.settingsTitle;
+        const listEl = pop.querySelector('[data-shortcut-list]');
+        if (listEl) listEl.innerHTML = shortcutsHtml;
       }
+      btns.forEach((b) => {
+        if (b.hasAttribute('aria-expanded')) {
+          b.setAttribute('aria-expanded', String(state.settingsOpen));
+          b.setAttribute('aria-label', dict.settingsBtnLabel);
+          b.setAttribute('title', dict.settingsBtnLabel);
+        } else {
+          b.setAttribute('aria-label', dict.searchTuneLabel);
+        }
+      });
     });
   }
 
@@ -824,34 +970,21 @@
       if (typeof value === 'string') el.setAttribute('aria-label', value);
     });
 
-    const searchInput = appMount.querySelector('[data-search-input]');
-    if (searchInput) {
-      searchInput.setAttribute('placeholder', dict.searchPlaceholder);
-      searchInput.setAttribute('aria-label', dict.searchPlaceholder);
-    }
-
-    const langGroup = appMount.querySelector('[data-lang-group]');
-    if (langGroup) langGroup.setAttribute('aria-label', dict.langGroupLabel);
-    const themeGroup = appMount.querySelector('[data-theme-group]');
-    if (themeGroup) themeGroup.setAttribute('aria-label', dict.themeGroupLabel);
-    const lightBtn = appMount.querySelector('[data-theme-target="light"]');
-    if (lightBtn) {
-      lightBtn.setAttribute('aria-label', dict.lightMode);
-      lightBtn.setAttribute('title', dict.lightMode);
-    }
-    const darkBtn = appMount.querySelector('[data-theme-target="dark"]');
-    if (darkBtn) {
-      darkBtn.setAttribute('aria-label', dict.darkMode);
-      darkBtn.setAttribute('title', dict.darkMode);
-    }
-    const navRail = appMount.querySelector('[data-nav-rail]');
-    if (navRail) navRail.setAttribute('aria-label', dict.navAria);
-    const filterGroup = appMount.querySelector('[data-filter-group]');
-    if (filterGroup) filterGroup.setAttribute('aria-label', dict.filterGroupAria);
-    const dockBar = appMount.querySelector('[data-dock-toolbar]');
-    if (dockBar) dockBar.setAttribute('aria-label', dict.dockAria);
-    const snoozeGroup = appMount.querySelector('[data-snooze-group]');
-    if (snoozeGroup) snoozeGroup.setAttribute('aria-label', dict.snoozeGroupAria);
+    eachMount((mount) => {
+      const searchInput = mount.querySelector('[data-search-input]');
+      if (searchInput) {
+        searchInput.setAttribute('placeholder', dict.searchPlaceholder);
+        searchInput.setAttribute('aria-label', dict.searchPlaceholder);
+      }
+      const navRail = mount.querySelector('[data-nav-rail]');
+      if (navRail) navRail.setAttribute('aria-label', dict.navAria);
+      const filterGroup = mount.querySelector('[data-filter-group]');
+      if (filterGroup) filterGroup.setAttribute('aria-label', dict.filterGroupAria);
+      const dockBar = mount.querySelector('[data-dock-toolbar]');
+      if (dockBar) dockBar.setAttribute('aria-label', dict.dockAria);
+      const snoozeGroup = mount.querySelector('[data-snooze-group]');
+      if (snoozeGroup) snoozeGroup.setAttribute('aria-label', dict.snoozeGroupAria);
+    });
 
     renderLegacyMain();
   }
@@ -1382,7 +1515,7 @@
     return `<ul class="gq-card-list" role="list">${items}</ul>`;
   }
 
-  function renderReadingHTML(thread) {
+  function renderReadingHTML(thread, layerKey) {
     const dict = tr();
     const copy = getThreadCopy(thread);
     const activeFileObj =
@@ -1426,9 +1559,9 @@
 
     const replyHtml = state.replyOpen
       ? `<form class="gq-reply-bar" data-reply-form>
-          <label class="sr-only" for="gq-reply-input">${escapeHtml(dict.reading.replyLabel)}</label>
+          <label class="sr-only" for="gq-reply-input-${escapeHtml(layerKey)}">${escapeHtml(dict.reading.replyLabel)}</label>
           <input
-            id="gq-reply-input"
+            id="gq-reply-input-${escapeHtml(layerKey)}"
             type="text"
             class="gq-reply-input"
             data-reply-input
@@ -1481,27 +1614,33 @@
       </div>`;
   }
 
-  function updateMainContent(focusSelector) {
-    const slot = appMount.querySelector('[data-content-slot]');
-    if (!slot) return;
+  function updateMainContent(focusSelector, preferredMount) {
     windowEl.dataset.screen = state.openThreadId ? 'thread' : 'inbox';
     const openThread = state.openThreadId ? getThreadById(state.openThreadId) : null;
-    slot.innerHTML = openThread ? renderReadingHTML(openThread) : renderCardListHTML();
+    const listHtml = openThread ? null : renderCardListHTML();
+
+    eachMount((mount) => {
+      const slot = mount.querySelector('[data-content-slot]');
+      if (!slot) return;
+      const layerKey = mount.dataset.gqApp || 'light';
+      slot.innerHTML = openThread ? renderReadingHTML(openThread, layerKey) : listHtml;
+    });
     state.restoredId = null;
 
     if (focusSelector) {
-      const target = appMount.querySelector(focusSelector);
+      const targetMount = getActiveMount(preferredMount);
+      const target = targetMount ? targetMount.querySelector(focusSelector) : null;
       if (target) target.focus();
     }
   }
 
-  function syncAll(focusSelector) {
+  function syncAll(focusSelector, preferredMount) {
     updateLanguageUI();
-    updateThemeUI();
+    updateSplitUI();
     updateNavUI();
     updateFilterUI();
     updateWhyPopover();
-    updateMainContent(focusSelector);
+    updateMainContent(focusSelector, preferredMount);
     updateSnoozeUI();
     updateDockButtons();
     updateDockFeedback();
@@ -1551,8 +1690,11 @@
     snackbarRemainingMs = SNACKBAR_DURATION_MS;
     state.snackbar = { ...payload, canUndo: Boolean(canUndo) };
     updateDockFeedback();
-    const snackbarEl = appMount.querySelector('.gq-snackbar');
-    if (snackbarEl && snackbarEl.matches(':hover')) {
+    const hovered = appMounts.some((m) => {
+      const el = m.querySelector('.gq-snackbar');
+      return el && el.matches(':hover');
+    });
+    if (hovered) {
       snackbarPaused = true;
       return;
     }
@@ -1701,8 +1843,10 @@
     state.replyOpen = false;
     state.replyDraft = '';
     state.snoozeStep = 1;
-    const searchInput = appMount.querySelector('[data-search-input]');
-    if (searchInput) searchInput.value = '';
+    eachMount((mount) => {
+      const searchInput = mount.querySelector('[data-search-input]');
+      if (searchInput) searchInput.value = '';
+    });
     syncAll();
     announce(tr().announce.reset);
   }
@@ -1718,38 +1862,152 @@
       triageThread(kind, threadId);
       return;
     }
-    const card = appMount.querySelector(`[data-swipe-card="${threadId}"]`);
-    const item = appMount.querySelector(`[data-thread-item="${threadId}"]`);
-    const wrap = appMount.querySelector(`[data-swipe-wrap="${threadId}"]`);
-    if (!card || !item || !wrap) {
+    const cards = appMounts
+      .map((m) => m.querySelector(`[data-swipe-card="${threadId}"]`))
+      .filter(Boolean);
+    const items = appMounts
+      .map((m) => m.querySelector(`[data-thread-item="${threadId}"]`))
+      .filter(Boolean);
+    const wraps = appMounts
+      .map((m) => m.querySelector(`[data-swipe-wrap="${threadId}"]`))
+      .filter(Boolean);
+    if (!cards.length || !items.length || !wraps.length) {
       triageThread(kind, threadId);
       return;
     }
-    wrap.dataset.swipeDir = kind === 'archive' ? 'right' : 'left';
-    card.classList.remove('is-dragging', 'is-spring-back');
-    card.classList.add(kind === 'archive' ? 'is-commit-right' : 'is-commit-left');
+    wraps.forEach((w) => {
+      w.dataset.swipeDir = kind === 'archive' ? 'right' : 'left';
+    });
+    cards.forEach((c) => {
+      c.classList.remove('is-dragging', 'is-spring-back', 'is-hovered');
+      c.classList.add(kind === 'archive' ? 'is-commit-right' : 'is-commit-left');
+    });
     setTimeout(() => {
-      item.style.maxHeight = `${item.offsetHeight}px`;
-      void item.offsetHeight;
-      item.classList.add('gq-card-item--collapsing');
+      items.forEach((item) => {
+        item.style.maxHeight = `${item.offsetHeight}px`;
+        void item.offsetHeight;
+        item.classList.add('gq-card-item--collapsing');
+      });
       setTimeout(() => triageThread(kind, threadId), 190);
     }, 170);
   }
 
-  // ── Swipe-to-Triage Pointer / Drag Gesture Controller ──
+  // ── Full-Range Draggable Light / Dark Split Handle (0% to 100%, Zero Clamping) ──
+  let splitDrag = null;
+
+  function applySplitFromClientX(clientX) {
+    const rect = splitViewport.getBoundingClientRect();
+    if (!rect.width) return;
+    const rawPct = ((clientX - rect.left) / rect.width) * 100;
+    setSplitPct(rawPct);
+  }
+
+  if (splitHandle) {
+    splitHandle.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      splitDrag = { pointerId: e.pointerId };
+      splitViewport.classList.add('is-dragging-split');
+      if (splitHandle.setPointerCapture) {
+        try {
+          splitHandle.setPointerCapture(e.pointerId);
+        } catch (_) {
+          // ignore synthetic pointer events
+        }
+      }
+      applySplitFromClientX(e.clientX);
+    });
+
+    splitHandle.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      setSplitPct(50);
+      announce(tr().announce.themeSplit);
+    });
+
+    splitHandle.addEventListener('keydown', (e) => {
+      const step = e.shiftKey ? 15 : 5;
+      if (e.key === 'ArrowLeft') {
+        setSplitPct(state.splitPct - step);
+        e.preventDefault();
+      } else if (e.key === 'ArrowRight') {
+        setSplitPct(state.splitPct + step);
+        e.preventDefault();
+      } else if (e.key === 'Home') {
+        setSplitPct(0);
+        e.preventDefault();
+      } else if (e.key === 'End') {
+        setSplitPct(100);
+        e.preventDefault();
+      }
+    });
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    if (!splitDrag || e.pointerId !== splitDrag.pointerId) return;
+    applySplitFromClientX(e.clientX);
+  });
+
+  function endSplitDrag(e) {
+    if (!splitDrag || (e.pointerId != null && e.pointerId !== splitDrag.pointerId)) return;
+    splitDrag = null;
+    splitViewport.classList.remove('is-dragging-split');
+  }
+
+  window.addEventListener('pointerup', endSplitDrag);
+  window.addEventListener('pointercancel', endSplitDrag);
+
+  // ── Cross-Seam Hover Synchronization (Card Hover & Quick Actions Across Light/Dark) ──
+  let hoveredThreadId = null;
+
+  function setHoveredThread(nextId) {
+    if (hoveredThreadId === nextId) return;
+    if (hoveredThreadId) {
+      eachMount((mount) => {
+        const prev = mount.querySelector(`[data-swipe-card="${hoveredThreadId}"]`);
+        if (prev) prev.classList.remove('is-hovered');
+      });
+    }
+    hoveredThreadId = nextId || null;
+    if (hoveredThreadId) {
+      eachMount((mount) => {
+        const cur = mount.querySelector(`[data-swipe-card="${hoveredThreadId}"]`);
+        if (cur) cur.classList.add('is-hovered');
+      });
+    }
+  }
+
+  splitViewport.addEventListener('pointerover', (e) => {
+    if (splitDrag) return;
+    const card = e.target && e.target.closest ? e.target.closest('[data-swipe-card]') : null;
+    setHoveredThread(card ? card.dataset.swipeCard : null);
+  });
+
+  splitViewport.addEventListener('pointerleave', () => {
+    setHoveredThread(null);
+  });
+
+  // ── Swipe-to-Triage Pointer / Drag Gesture Controller (Synced Across Both Layers) ──
   let swipe = null;
 
-  appMount.addEventListener('pointerdown', (e) => {
+  splitViewport.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('[data-split-handle]')) return;
     const card = e.target.closest('[data-swipe-card]');
     if (!card) return;
     if (e.target.closest('.gq-att-chip, .gq-qa-btn')) return;
     if (e.button && e.button !== 0) return;
 
     const threadId = card.dataset.swipeCard;
-    const wrap = card.closest('[data-swipe-wrap]');
+    const cards = appMounts
+      .map((m) => m.querySelector(`[data-swipe-card="${threadId}"]`))
+      .filter(Boolean);
+    const wraps = appMounts
+      .map((m) => m.querySelector(`[data-swipe-wrap="${threadId}"]`))
+      .filter(Boolean);
     swipe = {
-      card,
-      wrap,
+      captureCard: card,
+      cards,
+      wraps,
       threadId,
       pointerId: e.pointerId,
       startX: e.clientX,
@@ -1767,11 +2025,13 @@
     if (!swipe.locked) {
       if (Math.abs(rawDx) > 8 && Math.abs(rawDx) > Math.abs(rawDy)) {
         swipe.locked = true;
-        swipe.card.classList.add('is-dragging');
-        swipe.card.classList.remove('is-spring-back');
-        if (swipe.card.setPointerCapture) {
+        swipe.cards.forEach((c) => {
+          c.classList.add('is-dragging');
+          c.classList.remove('is-spring-back');
+        });
+        if (swipe.captureCard.setPointerCapture) {
           try {
-            swipe.card.setPointerCapture(swipe.pointerId);
+            swipe.captureCard.setPointerCapture(swipe.pointerId);
           } catch (_) {
             // ignore synthetic pointer events without capture
           }
@@ -1793,10 +2053,14 @@
     const progress = Math.min(1, abs / SWIPE_THRESHOLD);
     const badgeScale = 0.8 + progress * 0.35; // 0.8 -> 1.15
 
-    swipe.card.style.transform = `translateX(${visualDx}px)`;
-    swipe.wrap.dataset.swipeDir = rawDx >= 0 ? 'right' : 'left';
-    swipe.wrap.style.setProperty('--swipe-scale', badgeScale.toFixed(3));
-    swipe.wrap.classList.toggle('is-swipe-commit', abs > SWIPE_THRESHOLD);
+    swipe.cards.forEach((c) => {
+      c.style.transform = `translateX(${visualDx}px)`;
+    });
+    swipe.wraps.forEach((w) => {
+      w.dataset.swipeDir = rawDx >= 0 ? 'right' : 'left';
+      w.style.setProperty('--swipe-scale', badgeScale.toFixed(3));
+      w.classList.toggle('is-swipe-commit', abs > SWIPE_THRESHOLD);
+    });
   });
 
   function endSwipe(e) {
@@ -1817,16 +2081,24 @@
     }
 
     // Release below threshold: spring back to 0px
-    current.card.classList.remove('is-dragging');
-    current.card.classList.add('is-spring-back');
-    current.card.style.transform = 'translateX(0px)';
-    current.wrap.classList.remove('is-swipe-commit');
-    current.wrap.style.setProperty('--swipe-scale', '0.8');
+    current.cards.forEach((c) => {
+      c.classList.remove('is-dragging');
+      c.classList.add('is-spring-back');
+      c.style.transform = 'translateX(0px)';
+    });
+    current.wraps.forEach((w) => {
+      w.classList.remove('is-swipe-commit');
+      w.style.setProperty('--swipe-scale', '0.8');
+    });
     setTimeout(() => {
-      if (!current.wrap.classList.contains('is-dragging')) {
-        delete current.wrap.dataset.swipeDir;
-      }
-      current.card.classList.remove('is-spring-back');
+      current.wraps.forEach((w) => {
+        if (!w.classList.contains('is-dragging')) {
+          delete w.dataset.swipeDir;
+        }
+      });
+      current.cards.forEach((c) => {
+        c.classList.remove('is-spring-back');
+      });
     }, reducedMotionMq.matches ? 0 : 380);
   }
 
@@ -1835,7 +2107,7 @@
 
   // ── Rotary Dial Drag ──
   let dialDrag = null;
-  appMount.addEventListener('pointerdown', (e) => {
+  splitViewport.addEventListener('pointerdown', (e) => {
     const dialBtn = e.target.closest('[data-action="cycle-dial"]');
     if (!dialBtn) return;
     dialDrag = { startX: e.clientX, startStep: state.snoozeStep, moved: false };
@@ -1856,13 +2128,23 @@
     if (!dialDrag) return;
     const moved = dialDrag.moved;
     dialDrag = null;
-    if (moved) appMount.dataset.skipDialClick = 'true';
+    if (moved) splitViewport.dataset.skipDialClick = 'true';
   });
 
-  // ── Studio Language Toggle (visible in Before mode) ──
+  // ── Outer Study Bar Language Toggle (Consistent Across After & Before Views) ──
   shell.querySelectorAll('.gq-studio-lang-toggle [data-lang-target]').forEach((btn) => {
     btn.addEventListener('click', () => {
       setLang(btn.dataset.langTarget);
+    });
+  });
+
+  // ── Mobile Light / Dark Toggle (<= 767px) ──
+  mobileThemeButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.mobileThemeTarget === 'dark' ? 'dark' : 'light';
+      state.mobileTheme = next;
+      updateSplitUI();
+      announce(next === 'dark' ? tr().announce.themeDark : tr().announce.themeLight);
     });
   });
 
@@ -1880,16 +2162,21 @@
         state.legacy.snoozeMenu = null;
         renderLegacyMain();
       }
-      if (next === 'after') requestAnimationFrame(positionFilterIndicator);
+      if (next === 'after') {
+        updateSplitUI();
+        requestAnimationFrame(positionFilterIndicator);
+      }
       announce(next === 'after' ? tr().announce.viewAfter : tr().announce.viewBefore);
     });
   });
 
-  // ── Delegated Clicks inside Material 3 Window ──
-  appMount.addEventListener('click', (e) => {
+  // ── Delegated Clicks inside Dual-Layer Material 3 Window ──
+  splitViewport.addEventListener('click', (e) => {
+    if (e.target.closest('[data-split-handle]')) return;
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const action = btn.dataset.action;
+    const sourceMount = btn.closest('[data-gq-app]');
 
     if (Date.now() < suppressClickUntil && (action === 'open-thread' || action === 'open-file')) {
       e.preventDefault();
@@ -1899,10 +2186,20 @@
 
     if (action === 'set-lang') {
       setLang(btn.dataset.langTarget);
-    } else if (action === 'set-theme') {
-      state.theme = btn.dataset.themeTarget === 'dark' ? 'dark' : 'light';
-      updateThemeUI();
-      announce(state.theme === 'dark' ? tr().announce.themeDark : tr().announce.themeLight);
+    } else if (action === 'set-split-preset') {
+      const preset = btn.dataset.splitPreset;
+      if (preset === 'light') {
+        state.mobileTheme = 'light';
+        setSplitPct(100);
+        announce(tr().announce.themeLight);
+      } else if (preset === 'dark') {
+        state.mobileTheme = 'dark';
+        setSplitPct(0);
+        announce(tr().announce.themeDark);
+      } else {
+        setSplitPct(50);
+        announce(tr().announce.themeSplit);
+      }
     } else if (action === 'toggle-settings') {
       state.settingsOpen = !state.settingsOpen;
       updateSettingsUI();
@@ -1939,7 +2236,7 @@
       state.whyFocusOpen = false;
       state.selectedFile = null;
       state.replyOpen = false;
-      syncAll('[data-action="back"]');
+      syncAll('[data-action="back"]', sourceMount);
       announce(tr().announce.opened(getThreadCopy(t).subject));
     } else if (action === 'open-file') {
       const t = getThreadById(btn.dataset.threadId);
@@ -1949,7 +2246,7 @@
       state.whyFocusOpen = false;
       state.selectedFile = { threadId: t.id, name: btn.dataset.fileName };
       state.replyOpen = false;
-      syncAll('[data-action="back"]');
+      syncAll('[data-action="back"]', sourceMount);
       announce(tr().announce.previewing(btn.dataset.fileName));
     } else if (action === 'toggle-file') {
       const same =
@@ -1957,13 +2254,13 @@
         state.selectedFile.threadId === btn.dataset.threadId &&
         state.selectedFile.name === btn.dataset.fileName;
       state.selectedFile = same ? null : { threadId: btn.dataset.threadId, name: btn.dataset.fileName };
-      updateMainContent(`[data-action="toggle-file"][data-file-name="${btn.dataset.fileName}"]`);
+      updateMainContent(`[data-action="toggle-file"][data-file-name="${btn.dataset.fileName}"]`, sourceMount);
     } else if (action === 'back') {
       const prevId = state.openThreadId;
       state.openThreadId = null;
       state.selectedFile = null;
       state.replyOpen = false;
-      syncAll(prevId ? `[data-action="open-thread"][data-thread-id="${prevId}"]` : null);
+      syncAll(prevId ? `[data-action="open-thread"][data-thread-id="${prevId}"]` : null, sourceMount);
     } else if (action === 'qa-archive') {
       commitCardWithAnimation(btn.dataset.threadId, 'archive');
     } else if (action === 'qa-snooze') {
@@ -1981,8 +2278,8 @@
     } else if (action === 'dock-reply') {
       triageThread('reply');
     } else if (action === 'cycle-dial') {
-      if (appMount.dataset.skipDialClick === 'true') {
-        delete appMount.dataset.skipDialClick;
+      if (splitViewport.dataset.skipDialClick === 'true') {
+        delete splitViewport.dataset.skipDialClick;
         return;
       }
       setSnoozeStep(state.snoozeStep + 1);
@@ -1995,7 +2292,7 @@
     } else if (action === 'cancel-reply') {
       state.replyOpen = false;
       state.replyDraft = '';
-      updateMainContent('[data-action="dock-reply"]');
+      updateMainContent('[data-action="dock-reply"]', sourceMount);
     } else if (action === 'undo') {
       undoLast();
     } else if (action === 'reset') {
@@ -2003,20 +2300,29 @@
     }
   });
 
-  // Live search input (preserves focus cleanly)
-  appMount.addEventListener('input', (e) => {
+  // Live search & reply inputs (mirror value across sibling layer without stealing focus)
+  splitViewport.addEventListener('input', (e) => {
     if (e.target.matches('[data-search-input]')) {
       state.searchQuery = e.target.value;
+      eachMount((mount) => {
+        const input = mount.querySelector('[data-search-input]');
+        if (input && input !== e.target) input.value = state.searchQuery;
+      });
       updateMainContent();
       updateDockButtons();
     } else if (e.target.matches('[data-reply-input]')) {
       state.replyDraft = e.target.value;
+      eachMount((mount) => {
+        const input = mount.querySelector('[data-reply-input]');
+        if (input && input !== e.target) input.value = state.replyDraft;
+      });
     }
   });
 
-  appMount.addEventListener('submit', (e) => {
+  splitViewport.addEventListener('submit', (e) => {
     if (!e.target.matches('[data-reply-form]')) return;
     e.preventDefault();
+    const sourceMount = e.target.closest('[data-gq-app]');
     const t = state.openThreadId ? getThreadById(state.openThreadId) : null;
     if (!t || !state.replyDraft.trim()) return;
     t.replied = true;
@@ -2024,13 +2330,18 @@
     state.replyDraft = '';
     const sbPayload = { kind: 'replied', sender: t.sender };
     showSnackbar(sbPayload, false);
-    syncAll('[data-action="back"]');
+    syncAll('[data-action="back"]', sourceMount);
     announce(formatSnackbarMessage(sbPayload));
   });
 
   // Close settings popover and Legacy snooze dropdown on outside click
   document.addEventListener('click', (e) => {
-    if (state.settingsOpen && !e.target.closest('.gq-settings-wrap') && !e.target.closest('[data-action="toggle-settings"]')) {
+    if (
+      state.settingsOpen &&
+      !e.target.closest('.gq-settings-wrap') &&
+      !e.target.closest('[data-action="toggle-settings"]') &&
+      !e.target.closest('.gq-studio-lang-toggle')
+    ) {
       state.settingsOpen = false;
       updateSettingsUI();
     }
@@ -2137,44 +2448,42 @@
   });
 
   window.addEventListener('resize', () => {
+    updateSplitUI();
     requestAnimationFrame(positionFilterIndicator);
   });
 
   // ── Init ──
   renderShellOnce();
-  const dockFeedbackSlot = appMount.querySelector('[data-dock-feedback]');
-  if (dockFeedbackSlot) {
-    dockFeedbackSlot.addEventListener('mouseover', (e) => {
-      if (e.target && e.target.closest && e.target.closest('.gq-snackbar')) {
-        pauseSnackbarTimer();
-      }
-    });
-    dockFeedbackSlot.addEventListener('mouseout', (e) => {
-      if (
-        e.target &&
-        e.target.closest &&
-        e.target.closest('.gq-snackbar') &&
-        !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.gq-snackbar'))
-      ) {
-        resumeSnackbarTimer();
-      }
-    });
-    dockFeedbackSlot.addEventListener('focusin', (e) => {
-      if (e.target && e.target.closest && e.target.closest('.gq-snackbar')) {
-        pauseSnackbarTimer();
-      }
-    });
-    dockFeedbackSlot.addEventListener('focusout', (e) => {
-      if (
-        e.target &&
-        e.target.closest &&
-        e.target.closest('.gq-snackbar') &&
-        !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.gq-snackbar'))
-      ) {
-        resumeSnackbarTimer();
-      }
-    });
-  }
+  splitViewport.addEventListener('mouseover', (e) => {
+    if (e.target && e.target.closest && e.target.closest('.gq-snackbar')) {
+      pauseSnackbarTimer();
+    }
+  });
+  splitViewport.addEventListener('mouseout', (e) => {
+    if (
+      e.target &&
+      e.target.closest &&
+      e.target.closest('.gq-snackbar') &&
+      !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.gq-snackbar'))
+    ) {
+      resumeSnackbarTimer();
+    }
+  });
+  splitViewport.addEventListener('focusin', (e) => {
+    if (e.target && e.target.closest && e.target.closest('.gq-snackbar')) {
+      pauseSnackbarTimer();
+    }
+  });
+  splitViewport.addEventListener('focusout', (e) => {
+    if (
+      e.target &&
+      e.target.closest &&
+      e.target.closest('.gq-snackbar') &&
+      !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.gq-snackbar'))
+    ) {
+      resumeSnackbarTimer();
+    }
+  });
   // ── Legacy Gmail Delegated Listeners ──
   if (legacyMain) {
     legacyMain.addEventListener('click', (e) => {

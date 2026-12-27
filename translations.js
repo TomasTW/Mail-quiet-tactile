@@ -5,17 +5,32 @@
 window.GMAIL_QUIET_I18N = {
   en: {
     htmlLang: 'en',
-    docTitle: 'Quiet Mail — Calm Inbox Exploration',
-    skipLink: 'Skip to Quiet Mail prototype',
-    shellLabel: 'Quiet Mail interactive prototype',
-    studioLabel: 'Quiet Mail · Calm Inbox Exploration',
-    brandName: 'Quiet Mail',
+    docTitle: 'Gmail Quiet — Material 3 Tactile Study',
+    skipLink: 'Skip to Gmail Quiet prototype',
+    shellLabel: 'Gmail Quiet interactive prototype',
+    studioLabel: 'Gmail Quiet · Material 3 Tactile Study',
+    brandName: 'Gmail',
     resetDemo: 'Reset demo',
-    modeGroupLabel: 'Compare Quiet Concept and Standard Inbox',
-    modeAfter: 'Quiet Concept',
-    modeBefore: 'Standard Inbox',
-    captionAfter: 'Try dragging a card right to Archive or left to Snooze · Click a card to read · Keys E / S / K / R / Z',
-    captionBefore: "A familiar inbox list for comparison — switch to 'Quiet Concept' to try softer grouping and quick triage controls.",
+    modeGroupLabel: 'Compare Quiet Surface and Legacy Gmail',
+    modeAfter: 'After: Quiet Surface',
+    modeBefore: 'Before: Legacy Gmail',
+    captionAfter: 'Drag the split handle (0–100%) to inspect Light & Dark · Swipe cards to Archive/Snooze · Keys E / S / K / R / Z',
+    captionBefore: "Classic Gmail view — switch to 'After: Quiet Surface' to drag Light/Dark surfaces and test tactile controls.",
+
+    themePillLight: 'Material 3 Light Theme',
+    themePillDark: 'Material 3 Dark Theme',
+    splitHandleLabel: 'Drag to compare Material 3 Light Theme and Dark Theme',
+    splitHandleValue: (pct) => {
+      if (pct >= 100) return '100% Light Theme';
+      if (pct <= 0) return '100% Dark Theme';
+      return `${pct}% Light, ${100 - pct}% Dark`;
+    },
+    quickSettingsTitle: 'Quick settings',
+    quickSettingsTheme: 'Theme',
+    quickSettingsLang: 'Language',
+    themeOptLight: 'Light',
+    themeOptSplit: 'Split',
+    themeOptDark: 'Dark',
 
     searchPlaceholder: 'Search in mail',
     searchTuneLabel: 'Search options and shortcuts',
@@ -27,7 +42,7 @@ window.GMAIL_QUIET_I18N = {
     themeGroupLabel: 'Color theme',
     lightMode: 'Light mode',
     darkMode: 'Dark mode',
-    settingsBtnLabel: 'Settings and keyboard shortcuts',
+    settingsBtnLabel: 'Quick settings and keyboard shortcuts',
     settingsTitle: 'Gestures & Shortcuts',
     shortcuts: [
       { label: 'Archive card', kbd: 'Swipe → · E' },
@@ -125,10 +140,11 @@ window.GMAIL_QUIET_I18N = {
     },
 
     announce: {
-      viewAfter: 'Showing Quiet Concept',
-      viewBefore: 'Showing Standard Inbox',
-      themeDark: 'Switched to Dark mode',
-      themeLight: 'Switched to Light mode',
+      viewAfter: 'Showing After: Quiet Surface',
+      viewBefore: 'Showing Before: Legacy Gmail',
+      themeDark: 'Switched to Material 3 Dark Theme',
+      themeLight: 'Switched to Material 3 Light Theme',
+      themeSplit: 'Switched to 50/50 Light and Dark split view',
       langChanged: 'Language switched to English',
       opened: (name) => `Opened ${name}`,
       filtered: (name) => `Filtered to ${name}`,
@@ -278,9 +294,9 @@ window.GMAIL_QUIET_I18N = {
     },
 
     legacy: {
-      stageAria: 'Standard inbox list layout',
-      brandName: 'Mail',
-      badge: 'Standard Inbox · List View',
+      stageAria: 'Before: Legacy Gmail classic inbox layout',
+      brandName: 'Gmail',
+      badge: 'Classic Inbox · Uniform Density',
       search: 'Search in mail',
       compose: 'Compose',
       nav: {
@@ -289,7 +305,7 @@ window.GMAIL_QUIET_I18N = {
         snoozed: 'Snoozed',
         sent: 'Sent',
       },
-      toolbarAria: 'Inbox toolbar actions',
+      toolbarAria: 'Classic inbox actions',
       back: 'Back',
       backAria: 'Back to Inbox',
       archive: 'Archive',
@@ -407,17 +423,32 @@ window.GMAIL_QUIET_I18N = {
 
   zh: {
     htmlLang: 'zh-Hant',
-    docTitle: 'Quiet Mail — 安靜收件匣設計練習',
-    skipLink: '跳至 Quiet Mail 原型',
-    shellLabel: 'Quiet Mail 互動原型',
-    studioLabel: 'Quiet Mail · 安靜收件匣探索',
-    brandName: 'Quiet Mail',
+    docTitle: 'Gmail Quiet — Material 3 觸感設計研究',
+    skipLink: '跳至 Gmail Quiet 原型',
+    shellLabel: 'Gmail Quiet 互動原型',
+    studioLabel: 'Gmail Quiet · Material 3 觸感設計研究',
+    brandName: 'Gmail',
     resetDemo: '重設示範',
-    modeGroupLabel: '比較安靜概念版與一般收件匣',
-    modeAfter: '安靜概念版',
-    modeBefore: '一般收件匣',
-    captionAfter: '試著右滑封存或左滑延後 · 點擊卡片閱讀 · 快捷鍵 E / S / K / R / Z',
-    captionBefore: '熟悉的一般收件匣清單供對照參考 — 切換至「安靜概念版」試試較柔和的分類與快速整理。',
+    modeGroupLabel: '比較改版後安靜介面與改版前傳統 Gmail',
+    modeAfter: '改版後：安靜介面',
+    modeBefore: '改版前：傳統 Gmail',
+    captionAfter: '拖曳中央滑桿（0–100%）對比淺色與深色主題 · 左右滑動卡片封存/延後 · 快捷鍵 E / S / K / R / Z',
+    captionBefore: '傳統 Gmail 介面 — 切換至「改版後：安靜介面」拖曳淺色／深色分割畫面並體驗觸感控制。',
+
+    themePillLight: 'Material 3 淺色主題',
+    themePillDark: 'Material 3 深色主題',
+    splitHandleLabel: '拖曳對比 Material 3 淺色主題與深色主題',
+    splitHandleValue: (pct) => {
+      if (pct >= 100) return '100% 淺色主題';
+      if (pct <= 0) return '100% 深色主題';
+      return `淺色 ${pct}%、深色 ${100 - pct}%`;
+    },
+    quickSettingsTitle: '快速設定',
+    quickSettingsTheme: '主題',
+    quickSettingsLang: '語言',
+    themeOptLight: '淺色',
+    themeOptSplit: '分割',
+    themeOptDark: '深色',
 
     searchPlaceholder: '搜尋郵件',
     searchTuneLabel: '搜尋選項與快捷鍵',
@@ -429,7 +460,7 @@ window.GMAIL_QUIET_I18N = {
     themeGroupLabel: '深淺色主題',
     lightMode: '淺色模式',
     darkMode: '深色模式',
-    settingsBtnLabel: '設定與鍵盤快捷鍵',
+    settingsBtnLabel: '快速設定與鍵盤快捷鍵',
     settingsTitle: '手勢與快捷鍵',
     shortcuts: [
       { label: '封存郵件', kbd: '右滑 · E' },
@@ -527,10 +558,11 @@ window.GMAIL_QUIET_I18N = {
     },
 
     announce: {
-      viewAfter: '已切換至安靜概念版',
-      viewBefore: '已切換至一般收件匣',
-      themeDark: '已切換為深色模式',
-      themeLight: '已切換為淺色模式',
+      viewAfter: '已切換至改版後：安靜介面',
+      viewBefore: '已切換至改版前：傳統 Gmail',
+      themeDark: '已切換為 Material 3 深色主題',
+      themeLight: '已切換為 Material 3 淺色主題',
+      themeSplit: '已切換為 50/50 淺色與深色分割檢視',
       langChanged: '已切換語言為繁體中文',
       opened: (name) => `已開啟 ${name}`,
       filtered: (name) => `已篩選至 ${name}`,
@@ -680,9 +712,9 @@ window.GMAIL_QUIET_I18N = {
     },
 
     legacy: {
-      stageAria: '一般收件匣清單介面',
-      brandName: 'Mail',
-      badge: '一般收件匣 · 清單檢視',
+      stageAria: '改版前：傳統 Gmail 經典收件匣介面',
+      brandName: 'Gmail',
+      badge: '傳統收件匣 · 均一密度',
       search: '搜尋郵件',
       compose: '撰寫',
       nav: {
@@ -691,7 +723,7 @@ window.GMAIL_QUIET_I18N = {
         snoozed: '已延後',
         sent: '已寄出',
       },
-      toolbarAria: '收件匣工具列操作',
+      toolbarAria: '傳統收件匣操作',
       back: '返回',
       backAria: '返回收件匣',
       archive: '封存',
