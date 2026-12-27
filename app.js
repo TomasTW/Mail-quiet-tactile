@@ -91,6 +91,16 @@
       '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="11 18 5 12 11 6"/>',
     check:
       '<polyline points="20 6 9 17 4 12"/>',
+    check_box_outline_blank:
+      '<rect x="4" y="4" width="16" height="16" rx="2.5"/>',
+    check_box:
+      '<rect x="4" y="4" width="16" height="16" rx="2.5" fill="currentColor" stroke="currentColor"/><polyline points="8.5 12.2 11 14.8 15.8 9.2" stroke="#FFFFFF" stroke-width="2.1"/>',
+    arrow_drop_down:
+      '<path d="M7.5 10l4.5 4.5L16.5 10Z" fill="currentColor" stroke="none"/>',
+    refresh:
+      '<path d="M20 11a8 8 0 1 0 2 5.3"/><polyline points="20 5 20 11 14 11"/>',
+    more_vert:
+      '<circle cx="12" cy="6" r="1.65" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.65" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="1.65" fill="currentColor" stroke="none"/>',
   };
 
   function icon(name, opts) {
@@ -251,6 +261,13 @@
     history: [],
     snackbar: null,
     restoredId: null,
+    legacy: {
+      openThreadId: null,
+      selectedIds: [],
+      removedIds: [],
+      history: [],
+      toast: null,
+    },
   };
 
   const SNACKBAR_DURATION_MS = 8000;
@@ -258,6 +275,10 @@
   let snackbarRemainingMs = 0;
   let snackbarStartedAt = 0;
   let snackbarPaused = false;
+  let legacyToastTimer = null;
+  let legacyToastRemainingMs = 0;
+  let legacyToastStartedAt = 0;
+  let legacyToastPaused = false;
   let suppressClickUntil = 0;
 
   function tr() {
@@ -354,7 +375,9 @@
   function hasChanges() {
     return (
       state.history.length > 0 ||
-      state.threads.some((t) => t.status !== 'inbox' || t.starred || t.replied)
+      state.threads.some((t) => t.status !== 'inbox' || t.starred || t.replied) ||
+      state.legacy.removedIds.length > 0 ||
+      state.legacy.openThreadId !== null
     );
   }
 
@@ -832,20 +855,304 @@
     const snoozeGroup = appMount.querySelector('[data-snooze-group]');
     if (snoozeGroup) snoozeGroup.setAttribute('aria-label', dict.snoozeGroupAria);
 
-    // Update Legacy Gmail 10 rows
-    const legacyRows = beforeStage ? beforeStage.querySelectorAll('.gq-legacy-row') : [];
-    legacyRows.forEach((rowEl, idx) => {
-      const rowData = dict.legacy.rows[idx];
-      if (!rowData) return;
-      const senderEl = rowEl.querySelector('.gq-legacy-sender');
-      const subjectEl = rowEl.querySelector('.gq-legacy-subject');
-      const snippetEl = rowEl.querySelector('.gq-legacy-snippet');
-      const dateEl = rowEl.querySelector('.gq-legacy-date');
-      if (senderEl) senderEl.textContent = rowData.sender;
-      if (subjectEl) subjectEl.textContent = rowData.subject;
-      if (snippetEl) snippetEl.textContent = rowData.snippet;
-      if (dateEl) dateEl.textContent = rowData.date;
-    });
+    renderLegacyMain();
+  }
+
+  // ── Minimal Interactive Legacy Gmail Baseline ──
+  const legacyMain = beforeStage ? beforeStage.querySelector('[data-legacy-main]') : null;
+  const legacyInboxCountEl = beforeStage ? beforeStage.querySelector('[data-legacy-inbox-count]') : null;
+  const legacyInboxNavEl = beforeStage ? beforeStage.querySelector('[data-legacy-inbox-nav]') : null;
+
+  function clearLegacyToastTimer() {
+    if (legacyToastTimer) {
+      clearTimeout(legacyToastTimer);
+      legacyToastTimer = null;
+    }
+  }
+
+  function scheduleLegacyToastDismiss(ms) {
+    clearLegacyToastTimer();
+    const delay = Math.max(0, ms);
+    legacyToastRemainingMs = delay;
+    legacyToastStartedAt = Date.now();
+    legacyToastTimer = setTimeout(() => {
+      legacyToastTimer = null;
+      legacyToastRemainingMs = 0;
+      legacyToastPaused = false;
+      state.legacy.toast = null;
+      renderLegacyMain();
+    }, delay);
+  }
+
+  function pauseLegacyToastTimer() {
+    if (!state.legacy.toast || legacyToastPaused) return;
+    const elapsed = legacyToastTimer ? Date.now() - legacyToastStartedAt : 0;
+    legacyToastRemainingMs = Math.max(1500, legacyToastRemainingMs - elapsed);
+    legacyToastPaused = true;
+    clearLegacyToastTimer();
+  }
+
+  function resumeLegacyToastTimer() {
+    if (!state.legacy.toast || !legacyToastPaused) return;
+    legacyToastPaused = false;
+    scheduleLegacyToastDismiss(legacyToastRemainingMs);
+  }
+
+  function showLegacyToast(payload) {
+    clearLegacyToastTimer();
+    legacyToastPaused = false;
+    legacyToastRemainingMs = SNACKBAR_DURATION_MS;
+    state.legacy.toast = payload;
+    renderLegacyMain();
+    const toastEl = legacyMain ? legacyMain.querySelector('.gq-legacy-toast') : null;
+    if (toastEl && toastEl.matches(':hover')) {
+      legacyToastPaused = true;
+      return;
+    }
+    scheduleLegacyToastDismiss(SNACKBAR_DURATION_MS);
+  }
+
+  function getLegacyVisibleRows() {
+    return tr().legacy.rows.filter((r) => !state.legacy.removedIds.includes(r.id));
+  }
+
+  function renderLegacyToastHTML(dict) {
+    const toast = state.legacy.toast;
+    if (!toast) return '';
+    const msg =
+      toast.kind === 'archived'
+        ? dict.legacy.toastArchived(toast.count)
+        : dict.legacy.toastSnoozed(toast.count);
+    return `
+      <div class="gq-legacy-toast" role="status">
+        <span>${escapeHtml(msg)}</span>
+        <button type="button" class="gq-legacy-undo-link" data-legacy-action="undo">${escapeHtml(dict.legacy.undo)}</button>
+      </div>`;
+  }
+
+  function renderLegacyMain(focusSelector) {
+    if (!legacyMain) return;
+    const dict = tr();
+    const totalCount = Math.max(0, 1428 - state.legacy.removedIds.length);
+    if (legacyInboxCountEl) {
+      legacyInboxCountEl.textContent = totalCount.toLocaleString('en-US');
+    }
+
+    const visibleRows = getLegacyVisibleRows();
+
+    if (state.legacy.openThreadId === 'elena-roadmap') {
+      const elenaThread = getThreadById('elena-roadmap');
+      const elenaCopy = elenaThread ? getThreadCopy(elenaThread) : null;
+      const attachments = elenaThread ? elenaThread.attachments : [];
+      const bodyHtml = elenaCopy ? elenaCopy.body.map((p) => `<p>${escapeHtml(p)}</p>`).join('') : '';
+      const attHtml = attachments.length
+        ? `
+          <div class="gq-legacy-attachments">
+            <p class="gq-legacy-att-label">${escapeHtml(dict.legacy.attachmentsHeading(attachments.length))}</p>
+            <div class="gq-legacy-att-list">
+              ${attachments
+                .map((f) => {
+                  const meta = elenaCopy && elenaCopy.attachments && elenaCopy.attachments[f.name]
+                    ? elenaCopy.attachments[f.name]
+                    : { size: '' };
+                  return `
+                    <div class="gq-legacy-att-card gq-legacy-att-card--${escapeHtml(f.kind)}">
+                      ${icon(f.icon)}
+                      <span class="gq-legacy-att-text">
+                        <span class="gq-legacy-att-name">${escapeHtml(f.name)}</span>
+                        <span class="gq-legacy-att-size">${escapeHtml(meta.size)}</span>
+                      </span>
+                    </div>`;
+                })
+                .join('')}
+            </div>
+          </div>`
+        : '';
+
+      legacyMain.innerHTML = `
+        <div class="gq-legacy-toolbar" role="toolbar" aria-label="${escapeHtml(dict.legacy.toolbarAria)}">
+          <span class="gq-legacy-toolbar-left">
+            <button type="button" class="gq-legacy-tool-btn gq-legacy-back-btn" data-legacy-action="back" aria-label="${escapeHtml(dict.legacy.backAria)}">
+              ${icon('arrow_back', { small: true })}
+              <span>${escapeHtml(dict.legacy.back)}</span>
+            </button>
+            <span class="gq-legacy-tool-sep" aria-hidden="true"></span>
+            <button type="button" class="gq-legacy-tool-btn" data-legacy-action="archive" aria-label="${escapeHtml(dict.legacy.archive)}" title="${escapeHtml(dict.legacy.archive)}">
+              <span class="gq-legacy-icon">${icon('archive', { small: true })}</span>
+            </button>
+            <button type="button" class="gq-legacy-tool-btn" data-legacy-action="snooze" aria-label="${escapeHtml(dict.legacy.snooze)}" title="${escapeHtml(dict.legacy.snooze)}">
+              <span class="gq-legacy-icon">${icon('schedule', { small: true })}</span>
+            </button>
+          </span>
+          <span class="gq-legacy-toolbar-right"><span>${escapeHtml(dict.legacy.paginationSingle(totalCount))}</span> &nbsp; ‹ &nbsp; ›</span>
+        </div>
+
+        <article class="gq-legacy-thread">
+          <div class="gq-legacy-thread-head">
+            <h2 class="gq-legacy-thread-title">${escapeHtml(elenaCopy ? elenaCopy.subject : '')}</h2>
+            <span class="gq-legacy-inbox-tag">${escapeHtml(dict.legacy.nav.inbox)}</span>
+          </div>
+
+          <div class="gq-legacy-thread-meta">
+            <span class="gq-legacy-thread-avatar" aria-hidden="true">E</span>
+            <div>
+              <div class="gq-legacy-thread-sender">
+                <strong>Elena Rostova</strong>
+                <span class="gq-legacy-thread-email">&lt;elena@studio.team&gt;</span>
+              </div>
+              <div class="gq-legacy-thread-tome">${escapeHtml(dict.legacy.toMe)}</div>
+            </div>
+            <span class="gq-legacy-thread-date">${escapeHtml(elenaCopy ? elenaCopy.time : '')}</span>
+          </div>
+
+          <div class="gq-legacy-thread-body">
+            ${bodyHtml}
+          </div>
+
+          ${attHtml}
+        </article>
+        ${renderLegacyToastHTML(dict)}`;
+    } else {
+      const hasRows = visibleRows.length > 0;
+      const rowsHtml = hasRows
+        ? visibleRows
+            .map((row) => {
+              const isSelected = state.legacy.selectedIds.includes(row.id);
+              const isElena = row.id === 'elena-roadmap';
+              const rowClasses = [
+                'gq-legacy-row',
+                isSelected ? 'gq-legacy-row--selected' : '',
+                isElena ? 'gq-legacy-row--clickable' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              const checkboxHtml = `
+                <button
+                  type="button"
+                  class="gq-legacy-check-btn"
+                  data-legacy-action="toggle-select"
+                  data-row-id="${escapeHtml(row.id)}"
+                  aria-pressed="${isSelected ? 'true' : 'false'}"
+                  aria-label="${escapeHtml(dict.legacy.selectRow)}: ${escapeHtml(row.sender)} — ${escapeHtml(row.subject)}"
+                >
+                  ${icon(isSelected ? 'check_box' : 'check_box_outline_blank', { small: true })}
+                </button>`;
+              const contentInner = `
+                <span class="gq-legacy-sender">${escapeHtml(row.sender)}</span>
+                <span class="gq-legacy-text"><span class="gq-legacy-subject">${escapeHtml(row.subject)}</span> <span class="gq-legacy-snippet">${escapeHtml(row.snippet)}</span></span>
+                <span class="gq-legacy-date">${escapeHtml(row.date)}</span>`;
+              const contentHtml = isElena
+                ? `<button type="button" class="gq-legacy-row-open" data-legacy-action="open-thread" data-row-id="elena-roadmap" aria-label="${escapeHtml(dict.legacy.openElenaHint)}: ${escapeHtml(row.sender)} — ${escapeHtml(row.subject)}, ${escapeHtml(row.date)}">${contentInner}</button>`
+                : contentInner;
+
+              return `
+                <li class="${rowClasses}" data-legacy-row-id="${escapeHtml(row.id)}">
+                  <span class="gq-legacy-icons">${checkboxHtml}<span class="gq-legacy-star" aria-hidden="true">☆</span></span>
+                  ${contentHtml}
+                </li>`;
+            })
+            .join('')
+        : `<li class="gq-legacy-empty">${escapeHtml(dict.legacy.emptyPrimary)}</li>`;
+
+      legacyMain.innerHTML = `
+        <div class="gq-legacy-toolbar" role="toolbar" aria-label="${escapeHtml(dict.legacy.toolbarAria)}">
+          <span class="gq-legacy-toolbar-left">
+            <span class="gq-legacy-select-group" aria-hidden="true">
+              <span class="gq-m3-icon gq-legacy-icon">${icon('check_box_outline_blank', { small: true })}</span>
+              <span class="gq-m3-icon gq-legacy-icon">${icon('arrow_drop_down', { small: true })}</span>
+            </span>
+            <span class="gq-legacy-tool-sep" aria-hidden="true"></span>
+            <button type="button" class="gq-legacy-tool-btn" data-legacy-action="archive" aria-label="${escapeHtml(dict.legacy.archive)}" title="${escapeHtml(dict.legacy.archive)}"${hasRows ? '' : ' disabled'}>
+              <span class="gq-legacy-icon">${icon('archive', { small: true })}</span>
+            </button>
+            <button type="button" class="gq-legacy-tool-btn" data-legacy-action="snooze" aria-label="${escapeHtml(dict.legacy.snooze)}" title="${escapeHtml(dict.legacy.snooze)}"${hasRows ? '' : ' disabled'}>
+              <span class="gq-legacy-icon">${icon('schedule', { small: true })}</span>
+            </button>
+            <span class="gq-legacy-tool-sep" aria-hidden="true"></span>
+            <span class="gq-m3-icon gq-legacy-icon" aria-hidden="true">${icon('refresh', { small: true })}</span>
+            <span class="gq-m3-icon gq-legacy-icon" aria-hidden="true">${icon('more_vert', { small: true })}</span>
+          </span>
+          <span class="gq-legacy-toolbar-right"><span>${escapeHtml(dict.legacy.paginationRange(visibleRows.length, totalCount))}</span> &nbsp; ‹ &nbsp; ›</span>
+        </div>
+
+        <div class="gq-legacy-tabs" aria-hidden="true">
+          <div class="gq-legacy-tab gq-legacy-tab--active">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline>
+              <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path>
+            </svg>
+            <span>${escapeHtml(dict.legacy.tabs.primary)}</span>
+          </div>
+          <div class="gq-legacy-tab">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+              <line x1="7" y1="7" x2="7.01" y2="7"></line>
+            </svg>
+            <span>${escapeHtml(dict.legacy.tabs.promotions)}</span>
+          </div>
+          <div class="gq-legacy-tab">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>${escapeHtml(dict.legacy.tabs.social)}</span>
+          </div>
+        </div>
+
+        <ul class="gq-legacy-rows" role="list">${rowsHtml}</ul>
+
+        <div class="gq-legacy-footer" aria-hidden="true">
+          <span>${escapeHtml(dict.legacy.footerUsage)}</span>
+          <span class="gq-legacy-footer-links">${escapeHtml(dict.legacy.footerLinks)}</span>
+        </div>
+        ${renderLegacyToastHTML(dict)}`;
+    }
+
+    if (focusSelector) {
+      const target = legacyMain.querySelector(focusSelector);
+      if (target) target.focus();
+    }
+  }
+
+  function legacyTriage(kind) {
+    const dict = tr();
+    const visibleRows = getLegacyVisibleRows();
+    let targetIds = [];
+    if (state.legacy.openThreadId) {
+      targetIds = [state.legacy.openThreadId];
+      state.legacy.openThreadId = null;
+    } else {
+      const selectedVisible = state.legacy.selectedIds.filter((id) => visibleRows.some((r) => r.id === id));
+      if (selectedVisible.length > 0) targetIds = selectedVisible;
+      else if (visibleRows[0]) targetIds = [visibleRows[0].id];
+    }
+    if (targetIds.length === 0) return;
+
+    state.legacy.removedIds = Array.from(new Set([...state.legacy.removedIds, ...targetIds]));
+    state.legacy.selectedIds = [];
+    state.legacy.history.push({ ids: targetIds, kind });
+    showLegacyToast({ kind: kind === 'archive' ? 'archived' : 'snoozed', count: targetIds.length });
+    syncGlobalReset();
+    const msg =
+      kind === 'archive'
+        ? dict.legacy.toastArchived(targetIds.length)
+        : dict.legacy.toastSnoozed(targetIds.length);
+    announce(`${msg} ${dict.legacy.undo}`);
+  }
+
+  function legacyUndo() {
+    const entry = state.legacy.history.pop();
+    if (!entry) return;
+    clearLegacyToastTimer();
+    legacyToastPaused = false;
+    legacyToastRemainingMs = 0;
+    state.legacy.toast = null;
+    state.legacy.removedIds = state.legacy.removedIds.filter((id) => !entry.ids.includes(id));
+    renderLegacyMain();
+    syncGlobalReset();
+    announce(tr().legacy.undo);
   }
 
   function syncGlobalReset() {
@@ -1288,6 +1595,16 @@
     snackbarPaused = false;
     snackbarRemainingMs = 0;
     state.snackbar = null;
+    clearLegacyToastTimer();
+    legacyToastPaused = false;
+    legacyToastRemainingMs = 0;
+    state.legacy = {
+      openThreadId: null,
+      selectedIds: [],
+      removedIds: [],
+      history: [],
+      toast: null,
+    };
     state.threads = cloneThreads();
     state.history = [];
     state.nav = 'inbox';
@@ -1638,6 +1955,15 @@
 
   // ── Keyboard Shortcuts ──
   window.addEventListener('keydown', (e) => {
+    if (state.view === 'before') {
+      if (e.key === 'Escape' && state.legacy.openThreadId) {
+        state.legacy.openThreadId = null;
+        renderLegacyMain('[data-legacy-action="open-thread"]');
+        syncGlobalReset();
+        e.preventDefault();
+      }
+      return;
+    }
     if (state.view !== 'after') return;
     const tag = (e.target && e.target.tagName) || '';
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
@@ -1743,6 +2069,80 @@
       }
     });
   }
+  // ── Legacy Gmail Delegated Listeners ──
+  if (legacyMain) {
+    legacyMain.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-legacy-action]');
+      if (!btn) return;
+      const action = btn.dataset.legacyAction;
+      if (action === 'open-thread') {
+        state.legacy.openThreadId = btn.dataset.rowId || 'elena-roadmap';
+        state.legacy.selectedIds = [];
+        renderLegacyMain('[data-legacy-action="back"]');
+        syncGlobalReset();
+        announce(tr().announce.opened(getThreadCopy(getThreadById('elena-roadmap')).subject));
+      } else if (action === 'back') {
+        state.legacy.openThreadId = null;
+        renderLegacyMain('[data-legacy-action="open-thread"]');
+        syncGlobalReset();
+      } else if (action === 'toggle-select') {
+        const rowId = btn.dataset.rowId;
+        if (!rowId) return;
+        const idx = state.legacy.selectedIds.indexOf(rowId);
+        if (idx === -1) state.legacy.selectedIds.push(rowId);
+        else state.legacy.selectedIds.splice(idx, 1);
+        renderLegacyMain(`[data-legacy-action="toggle-select"][data-row-id="${rowId}"]`);
+      } else if (action === 'archive') {
+        legacyTriage('archive');
+      } else if (action === 'snooze') {
+        legacyTriage('snooze');
+      } else if (action === 'undo') {
+        legacyUndo();
+      }
+    });
+
+    legacyMain.addEventListener('mouseover', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.gq-legacy-toast')) {
+        pauseLegacyToastTimer();
+      }
+    });
+    legacyMain.addEventListener('mouseout', (e) => {
+      if (
+        e.target &&
+        e.target.closest &&
+        e.target.closest('.gq-legacy-toast') &&
+        !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.gq-legacy-toast'))
+      ) {
+        resumeLegacyToastTimer();
+      }
+    });
+    legacyMain.addEventListener('focusin', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.gq-legacy-toast')) {
+        pauseLegacyToastTimer();
+      }
+    });
+    legacyMain.addEventListener('focusout', (e) => {
+      if (
+        e.target &&
+        e.target.closest &&
+        e.target.closest('.gq-legacy-toast') &&
+        !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.gq-legacy-toast'))
+      ) {
+        resumeLegacyToastTimer();
+      }
+    });
+  }
+
+  if (legacyInboxNavEl) {
+    legacyInboxNavEl.addEventListener('click', () => {
+      if (state.legacy.openThreadId) {
+        state.legacy.openThreadId = null;
+        renderLegacyMain();
+        syncGlobalReset();
+      }
+    });
+  }
+
   syncAll();
   setTimeout(positionFilterIndicator, 60);
 })();
