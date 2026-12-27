@@ -297,6 +297,16 @@ window.GMAIL_QUIET_I18N = {
       openElenaHint: 'Open conversation',
       toMe: 'to me',
       attachmentsHeading: (n) => `${n} Attachment${n === 1 ? '' : 's'}`,
+      elenaBody: [
+        'Hi Tomas — I trimmed the Q1 roadmap to focus on calmer hierarchy and predictable swipe controls. Both Q1_Roadmap.pdf and the Product Deck are attached below.',
+        'If the schedule and Material 3 tonal hierarchy feel right to you, reply before 3 PM Thursday so we can share them with the review team.',
+      ],
+      snoozeMenuTitle: 'Snooze until...',
+      snoozeOptions: [
+        { label: 'Later today', time: '4:00 PM' },
+        { label: 'Tomorrow', time: '9:00 AM' },
+        { label: 'Next week', time: 'Mon, 9:00 AM' },
+      ],
       pagination: '1–10 of 1,428',
       paginationRange: (visibleCount, totalCount) =>
         visibleCount > 0
@@ -305,7 +315,12 @@ window.GMAIL_QUIET_I18N = {
       paginationSingle: (totalCount) => `1 of ${totalCount.toLocaleString('en-US')}`,
       emptyPrimary: 'Your Primary tab is empty.',
       toastArchived: (n) => (n > 1 ? `${n} conversations archived.` : 'Conversation archived.'),
-      toastSnoozed: (n) => (n > 1 ? `${n} conversations snoozed.` : 'Conversation snoozed.'),
+      toastSnoozed: (n, stepIdx) => {
+        const times = ['Today, 4:00 PM', 'Tomorrow, 9:00 AM', 'Mon, 9:00 AM'];
+        const until = times[stepIdx];
+        const suffix = until ? ` until ${until}` : '';
+        return n > 1 ? `${n} conversations snoozed${suffix}.` : `Conversation snoozed${suffix}.`;
+      },
       undo: 'Undo',
       tabs: {
         primary: 'Primary',
@@ -683,6 +698,16 @@ window.GMAIL_QUIET_I18N = {
       openElenaHint: '開啟對話',
       toMe: '寄給 我',
       attachmentsHeading: (n) => `${n} 個附件`,
+      elenaBody: [
+        '嗨 Tomas — 我已把 Q1 路線圖精簡，聚焦在更安靜的視覺層級與直覺的滑動控制。Q1_Roadmap.pdf 與 Product Deck 都附在下方。',
+        '如果時程與 Material 3 色階層級都沒問題，請在週四下午 3 點前回覆，方便我們分享給審核團隊。',
+      ],
+      snoozeMenuTitle: '延後至...',
+      snoozeOptions: [
+        { label: '今天稍晚', time: '下午 4:00' },
+        { label: '明天早上', time: '上午 9:00' },
+        { label: '下週', time: '週一 上午 9:00' },
+      ],
       pagination: '第 1–10 列，共 1,428 列',
       paginationRange: (visibleCount, totalCount) =>
         visibleCount > 0
@@ -691,7 +716,12 @@ window.GMAIL_QUIET_I18N = {
       paginationSingle: (totalCount) => `第 1 列，共 ${totalCount.toLocaleString('en-US')} 列`,
       emptyPrimary: '「主要」分頁目前沒有郵件。',
       toastArchived: (n) => (n > 1 ? `已封存 ${n} 則對話。` : '對話已封存。'),
-      toastSnoozed: (n) => (n > 1 ? `已延後 ${n} 則對話。` : '對話已延後。'),
+      toastSnoozed: (n, stepIdx) => {
+        const times = ['今天下午 4:00', '明天上午 9:00', '下週一上午 9:00'];
+        const until = times[stepIdx];
+        if (n > 1) return until ? `已將 ${n} 則對話延後至${until}。` : `已延後 ${n} 則對話。`;
+        return until ? `對話已延後至${until}。` : '對話已延後。';
+      },
       undo: '復原',
       tabs: {
         primary: '主要',
