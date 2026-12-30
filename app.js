@@ -257,6 +257,7 @@
       status: 'inbox',
       snoozedStep: null,
       replied: false,
+      sentReplies: [],
     }));
   }
 
@@ -268,10 +269,17 @@
     nav: 'inbox',
     filter: 'focus',
     searchQuery: '',
+    searchFilterOpen: false,
+    searchFilters: {
+      unread: false,
+      hasAttachments: false,
+      receipts: false,
+    },
     whyFocusOpen: false,
     settingsOpen: false,
     openThreadId: null,
     selectedThreadId: 'elena-roadmap',
+    checkedIds: [],
     selectedFile: null,
     replyOpen: false,
     replyDraft: '',
@@ -279,7 +287,7 @@
     threads: cloneThreads(),
     history: [],
     snackbar: null,
-    restoredId: null,
+    restoredIds: [],
     legacy: {
       openThreadId: null,
       selectedIds: [],
@@ -290,11 +298,14 @@
     },
   };
 
-  const SNACKBAR_DURATION_MS = 8000;
+  const DRAG_LOCK_PX = 12;
+  const SNACKBAR_DURATION_MS = 10000;
   let snackbarTimer = null;
   let snackbarRemainingMs = 0;
   let snackbarStartedAt = 0;
   let snackbarPaused = false;
+  let snackbarSeq = 0;
+  let dialTooltipDismissed = false;
   let legacyToastTimer = null;
   let legacyToastRemainingMs = 0;
   let legacyToastStartedAt = 0;
@@ -335,22 +346,45 @@
     return state.threads.find((t) => t.id === id) || null;
   }
 
+  function hasActiveSearchFilters() {
+    return Boolean(
+      state.searchFilters.unread ||
+      state.searchFilters.hasAttachments ||
+      state.searchFilters.receipts
+    );
+  }
+
+  function matchesSearchFilters(t) {
+    if (state.searchFilters.unread && !t.unread) return false;
+    if (state.searchFilters.hasAttachments && t.attachments.length === 0) return false;
+    if (state.searchFilters.receipts && t.bucket !== 'receipt') return false;
+    return true;
+  }
+
   function matchesSearch(t) {
     const q = state.searchQuery.trim().toLowerCase();
     if (!q) return true;
     const activeCopy = getThreadCopy(t);
-    const enCopy = getThreadCopy(t, 'en');
-    const fileNames = t.attachments.map((f) => f.name).join(' ');
-    return [
+    const visibleFields = [
       t.sender,
       activeCopy.subject,
       activeCopy.subline,
-      activeCopy.role,
-      enCopy.subject,
-      enCopy.subline,
-      enCopy.role,
-      fileNames,
-    ].some((text) => String(text).toLowerCase().includes(q));
+      ...t.attachments.map((f) => f.name),
+    ];
+    if (state.nav === 'sent' && t.sentReplies.length > 0) {
+      visibleFields.push(t.sentReplies[t.sentReplies.length - 1].text);
+    }
+    const terms = q.split(/\s+/).filter(Boolean);
+    return terms.every((term) => {
+      const isAsciiWord = /^[a-z0-9]+$/i.test(term);
+      return visibleFields.some((rawField) => {
+        const field = String(rawField || '').toLowerCase();
+        if (isAsciiWord) {
+          return field.split(/[^a-z0-9]+/).some((tok) => tok.startsWith(term));
+        }
+        return field.includes(term);
+      });
+    });
   }
 
   function getFilterCount(filterName) {
@@ -364,25 +398,33 @@
 
   function getVisibleThreads() {
     if (state.nav === 'starred') {
-      return state.threads.filter((t) => t.status !== 'archived' && t.starred && matchesSearch(t));
+      return state.threads.filter((t) => t.status !== 'archived' && t.starred && matchesSearch(t) && matchesSearchFilters(t));
     }
     if (state.nav === 'snoozed') {
-      return state.threads.filter((t) => t.status === 'snoozed' && matchesSearch(t));
+      return state.threads.filter((t) => t.status === 'snoozed' && matchesSearch(t) && matchesSearchFilters(t));
     }
     if (state.nav === 'sent') {
-      return state.threads.filter((t) => t.replied && matchesSearch(t));
+      return state.threads.filter((t) => t.replied && matchesSearch(t) && matchesSearchFilters(t));
     }
     if (state.nav === 'drafts') {
       return [];
     }
+    const searchingOrFiltering = state.searchQuery.trim() !== '' || hasActiveSearchFilters();
     return state.threads.filter((t) => {
-      if (t.status !== 'inbox' || !matchesSearch(t)) return false;
+      if (t.status !== 'inbox' || !matchesSearch(t) || !matchesSearchFilters(t)) return false;
+      if (searchingOrFiltering) return true;
       if (state.filter === 'focus') {
         return t.bucket === 'focus' || t.showInFocusReceded;
       }
       if (state.filter === 'waiting') return t.bucket === 'waiting';
       return true;
     });
+  }
+
+  function getCheckedVisibleThreads() {
+    if (!state.checkedIds.length) return [];
+    const visible = getVisibleThreads();
+    return visible.filter((t) => state.checkedIds.includes(t.id));
   }
 
   function getActiveTarget() {
@@ -395,6 +437,8 @@
   function hasChanges() {
     return (
       state.history.length > 0 ||
+      hasActiveSearchFilters() ||
+      state.checkedIds.length > 0 ||
       state.threads.some((t) => t.status !== 'inbox' || t.starred || t.replied) ||
       state.legacy.removedIds.length > 0 ||
       state.legacy.openThreadId !== null
@@ -467,7 +511,7 @@
             <span class="gq-brand-text" data-i18n="brandName">${escapeHtml(dict.brandName)}</span>
           </div>
 
-          <div class="gq-search-wrap">
+          <div class="gq-search-wrap" data-search-wrap>
             ${icon('search')}
             <input
               type="search"
@@ -477,9 +521,30 @@
               aria-label="${escapeHtml(dict.searchPlaceholder)}"
               autocomplete="off"
             >
-            <button type="button" class="gq-search-tune" data-action="toggle-settings" aria-label="${escapeHtml(dict.searchTuneLabel)}">
+            <button type="button" class="gq-search-tune" data-action="toggle-search-filter" aria-expanded="false" aria-controls="gq-search-filter-popover-${layerKey}" aria-label="${escapeHtml(dict.searchTuneLabel)}" title="${escapeHtml(dict.searchTuneLabel)}">
               ${icon('tune')}
+              <span class="gq-search-tune-dot" data-search-filter-dot hidden></span>
             </button>
+            <div id="gq-search-filter-popover-${layerKey}" class="gq-search-filter-popover" data-search-filter-popover role="region" aria-label="${escapeHtml(dict.searchFilterTitle)}" hidden>
+              <div class="gq-sf-header">
+                <p class="gq-settings-title" data-sf-title>${escapeHtml(dict.searchFilterTitle)}</p>
+                <button type="button" class="gq-filter-clear-btn" data-action="clear-search-filters" disabled>${escapeHtml(dict.searchFilterClear)}</button>
+              </div>
+              <div class="gq-sf-options" role="group" aria-label="${escapeHtml(dict.searchFilterTitle)}">
+                <button type="button" class="gq-filter-opt-btn" data-action="toggle-search-filter-opt" data-filter-key="unread" aria-pressed="false">
+                  <span class="gq-sf-opt-left">${icon('mark_email_unread', { small: true })}<span data-sf-label="unread">${escapeHtml(dict.searchFilters.unread)}</span></span>
+                  <span class="gq-sf-check" aria-hidden="true">${icon('check', { small: true })}</span>
+                </button>
+                <button type="button" class="gq-filter-opt-btn" data-action="toggle-search-filter-opt" data-filter-key="hasAttachments" aria-pressed="false">
+                  <span class="gq-sf-opt-left">${icon('picture_as_pdf', { small: true })}<span data-sf-label="hasAttachments">${escapeHtml(dict.searchFilters.hasAttachments)}</span></span>
+                  <span class="gq-sf-check" aria-hidden="true">${icon('check', { small: true })}</span>
+                </button>
+                <button type="button" class="gq-filter-opt-btn" data-action="toggle-search-filter-opt" data-filter-key="receipts" aria-pressed="false">
+                  <span class="gq-sf-opt-left">${icon('layers', { small: true })}<span data-sf-label="receipts">${escapeHtml(dict.searchFilters.receipts)}</span></span>
+                  <span class="gq-sf-check" aria-hidden="true">${icon('check', { small: true })}</span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="gq-topbar-actions">
@@ -553,37 +618,47 @@
 
             <div class="gq-content-slot" data-content-slot></div>
 
-            <div class="gq-dock" role="toolbar" data-dock-toolbar aria-label="${escapeHtml(dict.dockAria)}">
-              <div class="gq-dock-controls">
-                <button type="button" class="gq-dock-icon-btn" data-action="dock-archive" aria-label="${escapeHtml(dict.dock.archiveAria)}" title="${escapeHtml(dict.dock.archive)} (E)">
-                  ${icon('archive')}
-                </button>
+            <div class="gq-dock-zone">
+              <div class="gq-snackbar-host" data-snackbar-host></div>
+              <div class="gq-dock" role="toolbar" data-dock-toolbar aria-label="${escapeHtml(dict.dockAria)}">
+                <div class="gq-dock-controls">
+                  <button type="button" class="gq-dock-icon-btn gq-dock-icon-btn--archive" data-action="dock-archive" aria-label="${escapeHtml(dict.dock.archiveAria)}" title="${escapeHtml(dict.dock.archive)} (E)">
+                    ${icon('archive')}
+                    <span class="gq-dock-badge" data-archive-badge hidden></span>
+                  </button>
 
-                <button type="button" class="gq-dial-btn" data-action="cycle-dial" aria-label="${escapeHtml(dict.dialLabel(dict.snoozeDetents[state.snoozeStep].full))}">
-                  <svg class="gq-dial-ticks" viewBox="0 0 50 50" aria-hidden="true">
-                    <circle data-dial-tick="0" cx="10.5" cy="11.5" r="2" fill="currentColor"></circle>
-                    <circle data-dial-tick="1" cx="25" cy="5.5" r="2" fill="currentColor"></circle>
-                    <circle data-dial-tick="2" cx="39.5" cy="11.5" r="2" fill="currentColor"></circle>
-                  </svg>
-                  <span class="gq-dial-knob" aria-hidden="true">
-                    <span class="gq-dial-needle"></span>
-                  </span>
-                </button>
+                  <div class="gq-dial-wrap" data-dial-wrap>
+                    <button type="button" class="gq-dial-btn" data-action="cycle-dial" aria-describedby="gq-dial-tip-${layerKey}" title="${escapeHtml(dict.dock.dialTooltip)}" aria-label="${escapeHtml(dict.dialLabel(dict.snoozeDetents[state.snoozeStep].full))}">
+                      <span class="gq-dial-face" aria-hidden="true">
+                        <svg class="gq-dial-ticks" viewBox="0 0 50 50" aria-hidden="true">
+                          <circle data-dial-tick="0" cx="10.5" cy="11.5" r="2" fill="currentColor"></circle>
+                          <circle data-dial-tick="1" cx="25" cy="5.5" r="2" fill="currentColor"></circle>
+                          <circle data-dial-tick="2" cx="39.5" cy="11.5" r="2" fill="currentColor"></circle>
+                        </svg>
+                        <span class="gq-dial-knob">
+                          <span class="gq-dial-needle"></span>
+                        </span>
+                      </span>
+                      <span class="gq-dial-micro" data-dial-micro>${escapeHtml(dict.dock.dialMicro)}</span>
+                    </button>
+                    <div id="gq-dial-tip-${layerKey}" class="gq-dial-tooltip" role="tooltip" data-dial-tooltip>${escapeHtml(dict.dock.dialTooltip)}</div>
+                  </div>
 
-                <div class="gq-snooze-chips" role="group" data-snooze-group aria-label="${escapeHtml(dict.snoozeGroupAria)}">
-                  ${chipsHtml}
+                  <div class="gq-snooze-chips" role="group" data-snooze-group aria-label="${escapeHtml(dict.snoozeGroupAria)}">
+                    ${chipsHtml}
+                  </div>
+
+                  <button type="button" class="gq-dock-icon-btn gq-dock-icon-btn--star" data-action="dock-star" aria-pressed="false" aria-label="${escapeHtml(dict.dock.keepAria)}" title="${escapeHtml(dict.dock.keep)} (K)">
+                    <span data-dock-star-icon>${icon('star')}</span>
+                  </button>
+
+                  <button type="button" class="gq-dock-icon-btn" data-action="dock-reply" aria-label="${escapeHtml(dict.dock.replyAria)}" title="${escapeHtml(dict.dock.reply)} (R)">
+                    ${icon('reply')}
+                  </button>
                 </div>
 
-                <button type="button" class="gq-dock-icon-btn gq-dock-icon-btn--star" data-action="dock-star" aria-pressed="false" aria-label="${escapeHtml(dict.dock.keepAria)}" title="${escapeHtml(dict.dock.keep)} (K)">
-                  <span data-dock-star-icon>${icon('star')}</span>
-                </button>
-
-                <button type="button" class="gq-dock-icon-btn" data-action="dock-reply" aria-label="${escapeHtml(dict.dock.replyAria)}" title="${escapeHtml(dict.dock.reply)} (R)">
-                  ${icon('reply')}
-                </button>
+                <div class="gq-dock-feedback" data-dock-feedback></div>
               </div>
-
-              <div class="gq-dock-feedback" data-dock-feedback></div>
             </div>
           </div>
         </div>
@@ -804,10 +879,15 @@
       const dialBtn = mount.querySelector('[data-action="cycle-dial"]');
       if (dialBtn) {
         dialBtn.setAttribute('aria-label', dict.dialLabel(detent.full));
+        dialBtn.setAttribute('title', dict.dock.dialTooltip);
         dialBtn.querySelectorAll('[data-dial-tick]').forEach((dot) => {
           dot.classList.toggle('gq-dial-tick--active', Number(dot.dataset.dialTick) === state.snoozeStep);
         });
       }
+      const micro = mount.querySelector('[data-dial-micro]');
+      if (micro) micro.textContent = dict.dock.dialMicro;
+      const tip = mount.querySelector('[data-dial-tooltip]');
+      if (tip) tip.textContent = dict.dock.dialTooltip;
       mount.querySelectorAll('.gq-snooze-chip').forEach((chip) => {
         const idx = Number(chip.dataset.snoozeIdx);
         const item = dict.snoozeDetents[idx];
@@ -824,27 +904,38 @@
   function updateDockButtons() {
     const dict = tr();
     const target = getActiveTarget();
-    const disabled = !target;
+    const checkedVisible = !state.openThreadId ? getCheckedVisibleThreads() : [];
+    const checkedCount = checkedVisible.length;
+    const disabled = checkedCount === 0 && !target;
     const isStarred = Boolean(target && target.starred);
 
     eachMount((mount) => {
       const archBtn = mount.querySelector('[data-action="dock-archive"]');
+      const archBadge = mount.querySelector('[data-archive-badge]');
       const starBtn = mount.querySelector('[data-action="dock-star"]');
       const starSlot = mount.querySelector('[data-dock-star-icon]');
       const replyBtn = mount.querySelector('[data-action="dock-reply"]');
 
       if (archBtn) {
         archBtn.disabled = disabled;
-        archBtn.setAttribute('aria-label', dict.dock.archiveAria);
+        archBtn.classList.toggle('has-selection', checkedCount > 0);
+        archBtn.setAttribute(
+          'aria-label',
+          checkedCount > 0 ? dict.dock.archiveBulkAria(checkedCount) : dict.dock.archiveAria
+        );
         archBtn.setAttribute('title', `${dict.dock.archive} (E)`);
       }
+      if (archBadge) {
+        archBadge.hidden = checkedCount === 0;
+        archBadge.textContent = checkedCount > 0 ? String(checkedCount) : '';
+      }
       if (replyBtn) {
-        replyBtn.disabled = disabled;
+        replyBtn.disabled = !target;
         replyBtn.setAttribute('aria-label', dict.dock.replyAria);
         replyBtn.setAttribute('title', `${dict.dock.reply} (R)`);
       }
       if (starBtn) {
-        starBtn.disabled = disabled;
+        starBtn.disabled = !target;
         starBtn.setAttribute('aria-pressed', String(isStarred));
         starBtn.setAttribute('aria-label', isStarred ? dict.dock.unkeepAria : dict.dock.keepAria);
         starBtn.setAttribute('title', `${isStarred ? dict.dock.unkeep : dict.dock.keep} (K)`);
@@ -854,40 +945,124 @@
         chip.disabled = disabled;
       });
     });
+    updateDockHint();
   }
 
   function formatSnackbarMessage(sb) {
     const dict = tr();
     if (!sb) return '';
-    if (sb.kind === 'archived-receipt') return dict.snackbars.archivedReceipt;
-    if (sb.kind === 'archived-email') return dict.snackbars.archivedEmail;
+    const count = sb.count || 1;
+    if (sb.kind === 'archived-receipt') return dict.snackbars.archivedReceipt(count);
+    if (sb.kind === 'archived-email') return dict.snackbars.archivedEmail(count);
     if (sb.kind === 'snoozed') {
       const detent = dict.snoozeDetents[sb.snoozeStep] || dict.snoozeDetents[1];
-      return `${dict.snackbars.snoozedPrefix}${detent.until}`;
+      return count > 1
+        ? dict.snackbars.snoozedBulk(count, detent.label)
+        : dict.snackbars.snoozedSingle(detent.label);
     }
     if (sb.kind === 'demoted') return dict.snackbars.movedOutOfFocus;
     if (sb.kind === 'replied') return `${dict.snackbars.replySentPrefix}${sb.sender || ''}`;
     return sb.message || '';
   }
 
-  function updateDockFeedback() {
+  function updateDockHint() {
     const dict = tr();
-    let html = `<span class="gq-dock-hint">${escapeHtml(dict.dock.hint)}</span>`;
-    if (state.snackbar) {
-      const msg = formatSnackbarMessage(state.snackbar);
-      const undoBtn = state.snackbar.canUndo
-        ? `<button type="button" class="gq-snackbar-undo" data-action="undo" aria-label="${escapeHtml(dict.dock.undoAria)}">${icon('undo', { small: true })}<span>${escapeHtml(dict.dock.undo)}</span></button>`
-        : '';
-      html = `
-        <div class="gq-snackbar" role="status">
-          <span class="gq-snackbar-text">${escapeHtml(msg)}</span>
-          ${undoBtn}
-        </div>`;
-    }
-
+    const checkedCount = !state.openThreadId ? getCheckedVisibleThreads().length : 0;
+    const hintText = checkedCount > 0 ? dict.dock.selectedCount(checkedCount) : dict.dock.hint;
     eachMount((mount) => {
       const slot = mount.querySelector('[data-dock-feedback]');
-      if (slot) slot.innerHTML = html;
+      if (slot) slot.innerHTML = `<span class="gq-dock-hint">${escapeHtml(hintText)}</span>`;
+    });
+  }
+
+  function syncSnackbarPausedClass() {
+    eachMount((mount) => {
+      const el = mount.querySelector('.gq-snackbar');
+      if (el) el.classList.toggle('is-paused', snackbarPaused);
+    });
+  }
+
+  function updateSnackbarUI() {
+    const dict = tr();
+    const sb = state.snackbar;
+
+    if (!sb) {
+      eachMount((mount) => {
+        const host = mount.querySelector('[data-snackbar-host]');
+        if (host) host.innerHTML = '';
+      });
+      return;
+    }
+
+    const msg = formatSnackbarMessage(sb);
+    const idStr = String(sb.id);
+    const undoBtn = sb.canUndo
+      ? `<button type="button" class="gq-snackbar-undo" data-action="undo" aria-label="${escapeHtml(dict.dock.undoAria)}">${icon('undo', { small: true })}<span>${escapeHtml(dict.dock.undo)}</span></button>`
+      : '';
+
+    eachMount((mount) => {
+      const host = mount.querySelector('[data-snackbar-host]');
+      if (!host) return;
+      const existing = host.querySelector('.gq-snackbar');
+      if (existing && existing.dataset.snackbarId === idStr) {
+        const textEl = existing.querySelector('.gq-snackbar-text');
+        if (textEl) textEl.textContent = msg;
+        const undoEl = existing.querySelector('[data-action="undo"]');
+        if (undoEl) {
+          undoEl.setAttribute('aria-label', dict.dock.undoAria);
+          const lbl = undoEl.querySelector('span:last-child');
+          if (lbl) lbl.textContent = dict.dock.undo;
+        }
+        existing.classList.toggle('is-paused', snackbarPaused);
+        return;
+      }
+      host.innerHTML = `
+        <div class="gq-snackbar${snackbarPaused ? ' is-paused' : ''}" data-snackbar-id="${idStr}" role="status">
+          <div class="gq-snackbar-body">
+            <span class="gq-snackbar-text">${escapeHtml(msg)}</span>
+            ${undoBtn}
+          </div>
+          <div class="gq-snackbar-track" aria-hidden="true">
+            <span class="gq-snackbar-progress"></span>
+          </div>
+        </div>`;
+    });
+  }
+
+  function updateSearchFilterUI() {
+    const dict = tr();
+    const anyActive = hasActiveSearchFilters();
+
+    eachMount((mount) => {
+      const btn = mount.querySelector('[data-action="toggle-search-filter"]');
+      const dot = mount.querySelector('[data-search-filter-dot]');
+      const pop = mount.querySelector('[data-search-filter-popover]');
+      if (btn) {
+        btn.setAttribute('aria-expanded', String(state.searchFilterOpen));
+        btn.setAttribute('aria-label', dict.searchTuneLabel);
+        btn.setAttribute('title', dict.searchTuneLabel);
+        btn.classList.toggle('has-active-filters', anyActive);
+      }
+      if (dot) dot.hidden = !anyActive;
+      if (pop) {
+        pop.hidden = !state.searchFilterOpen;
+        pop.setAttribute('aria-label', dict.searchFilterTitle);
+        const titleEl = pop.querySelector('[data-sf-title]');
+        if (titleEl) titleEl.textContent = dict.searchFilterTitle;
+        const groupEl = pop.querySelector('.gq-sf-options');
+        if (groupEl) groupEl.setAttribute('aria-label', dict.searchFilterTitle);
+        const clearBtn = pop.querySelector('[data-action="clear-search-filters"]');
+        if (clearBtn) {
+          clearBtn.textContent = dict.searchFilterClear;
+          clearBtn.disabled = !anyActive;
+        }
+        ['unread', 'hasAttachments', 'receipts'].forEach((key) => {
+          const optBtn = pop.querySelector(`[data-filter-key="${key}"]`);
+          const lblEl = pop.querySelector(`[data-sf-label="${key}"]`);
+          if (optBtn) optBtn.setAttribute('aria-pressed', String(Boolean(state.searchFilters[key])));
+          if (lblEl) lblEl.textContent = dict.searchFilters[key];
+        });
+      }
     });
   }
 
@@ -938,13 +1113,9 @@
         if (listEl) listEl.innerHTML = shortcutsHtml;
       }
       btns.forEach((b) => {
-        if (b.hasAttribute('aria-expanded')) {
-          b.setAttribute('aria-expanded', String(state.settingsOpen));
-          b.setAttribute('aria-label', dict.settingsBtnLabel);
-          b.setAttribute('title', dict.settingsBtnLabel);
-        } else {
-          b.setAttribute('aria-label', dict.searchTuneLabel);
-        }
+        b.setAttribute('aria-expanded', String(state.settingsOpen));
+        b.setAttribute('aria-label', dict.settingsBtnLabel);
+        b.setAttribute('title', dict.settingsBtnLabel);
       });
     });
   }
@@ -1424,8 +1595,23 @@
     const dict = tr();
     const visible = getVisibleThreads();
     const activeTarget = getActiveTarget();
+    const checkedVisible = getCheckedVisibleThreads();
+    const isSelecting = checkedVisible.length > 0;
+    const searchingOrFiltering = state.searchQuery.trim() !== '' || hasActiveSearchFilters();
 
     if (visible.length === 0) {
+      if (searchingOrFiltering) {
+        const meta = dict.searchFilterEmpty;
+        return `
+          <div class="gq-zero-state">
+            <span class="gq-zero-mark" aria-hidden="true">${icon('search')}</span>
+            <h3 class="gq-zero-title">${escapeHtml(meta.title)}</h3>
+            <p class="gq-zero-desc">${escapeHtml(meta.desc)}</p>
+            <div class="gq-zero-actions">
+              <button type="button" class="gq-zero-btn gq-zero-btn--primary" data-action="clear-search-filters">${escapeHtml(meta.clearBtn)}</button>
+            </div>
+          </div>`;
+      }
       const key = state.nav === 'inbox' ? state.filter : state.nav;
       const meta = dict.empty[key] || dict.empty.all;
       return `
@@ -1444,18 +1630,23 @@
     const items = visible
       .map((t) => {
         const copy = getThreadCopy(t);
+        const isSentView = state.nav === 'sent' && t.sentReplies.length > 0;
+        const latestReply = isSentView ? t.sentReplies[t.sentReplies.length - 1] : null;
         const dividerHtml =
-          state.nav === 'inbox' && state.filter === 'focus' && t.quiet && !insertedQuietDivider
+          !searchingOrFiltering && state.nav === 'inbox' && state.filter === 'focus' && t.quiet && !insertedQuietDivider
             ? ((insertedQuietDivider = true), `<li class="gq-quiet-divider"><span>${escapeHtml(dict.quietDivider)}</span></li>`)
             : '';
-        const isElevated = !t.quiet;
+        const isElevated = isSentView || !t.quiet;
+        const isUnread = !isSentView && t.unread;
         const isSelected = activeTarget && activeTarget.id === t.id && !t.quiet;
-        const isRestored = state.restoredId === t.id;
+        const isChecked = state.checkedIds.includes(t.id);
+        const isRestored = state.restoredIds.includes(t.id);
         const faceClasses = [
           'gq-card-face',
           isElevated ? 'gq-card-face--elevated' : 'gq-card-face--quiet',
-          !t.unread ? 'gq-card-face--read' : '',
+          isUnread ? 'gq-card-face--unread' : 'gq-card-face--read',
           isSelected ? 'gq-card-face--selected' : '',
+          isChecked ? 'gq-card-face--checked' : '',
         ]
           .filter(Boolean)
           .join(' ');
@@ -1465,7 +1656,17 @@
           t.status === 'snoozed' && t.snoozedStep !== null && dict.snoozeDetents[t.snoozedStep]
             ? dict.snoozeDetents[t.snoozedStep].until
             : null;
-        const sublineText = snoozeUntil ? `${dict.snoozedPrefix(snoozeUntil)} · ${copy.subline}` : copy.subline;
+        const titleText = isSentView
+          ? `${dict.reading.toSender(t.sender)} — ${dict.reading.rePrefix}${copy.subject}`
+          : `${t.sender} — ${copy.subject}`;
+        const sublineText = isSentView
+          ? `${dict.reading.youPrefix}${latestReply.text}`
+          : snoozeUntil
+            ? `${dict.snoozedPrefix(snoozeUntil)} · ${copy.subline}`
+            : copy.subline;
+        const timeText = isSentView ? dict.reading.justNow : copy.time;
+        const unreadDot = isUnread ? '<span class="gq-unread-dot" aria-hidden="true"></span>' : '';
+        const triggerLabel = `${isUnread ? `${dict.dock.unreadTag}, ` : ''}${titleText}, ${timeText}`;
 
         return `${dividerHtml}
           <li class="gq-card-item${isRestored ? ' gq-card-item--restored' : ''}" data-thread-item="${escapeHtml(t.id)}">
@@ -1478,19 +1679,31 @@
               <div class="${faceClasses}" data-swipe-card="${escapeHtml(t.id)}">
                 <button
                   type="button"
+                  class="gq-card-check"
+                  role="checkbox"
+                  aria-checked="${isChecked ? 'true' : 'false'}"
+                  data-action="toggle-check"
+                  data-thread-id="${escapeHtml(t.id)}"
+                  aria-label="${escapeHtml(dict.dock.selectCard(t.sender, copy.subject))}"
+                >
+                  <span class="gq-card-check-box" aria-hidden="true">${isChecked ? icon('check', { small: true }) : ''}</span>
+                </button>
+
+                <button
+                  type="button"
                   class="gq-card-trigger"
                   data-action="open-thread"
                   data-thread-id="${escapeHtml(t.id)}"
-                  aria-label="${escapeHtml(t.sender)} — ${escapeHtml(copy.subject)}, ${escapeHtml(copy.time)}"
+                  aria-label="${escapeHtml(triggerLabel)}"
                 >
                   <span class="gq-card-main">
-                    <span class="gq-card-title">${escapeHtml(t.sender)} — ${escapeHtml(copy.subject)}</span>
+                    <span class="gq-card-title">${unreadDot}<span class="gq-card-title-text">${escapeHtml(titleText)}</span></span>
                     <span class="gq-card-subline">${escapeHtml(sublineText)}</span>
                   </span>
-                  <time class="gq-card-time">${escapeHtml(copy.time)}</time>
+                  <time class="gq-card-time">${escapeHtml(timeText)}</time>
                 </button>
 
-                ${renderAttachmentChips(t, copy)}
+                ${isSentView ? '' : renderAttachmentChips(t, copy)}
 
                 <div class="gq-quick-actions" role="group" aria-label="${escapeHtml(dict.dock.quickActionsFor(copy.subject))}">
                   <button type="button" class="gq-qa-btn" data-action="qa-archive" data-thread-id="${escapeHtml(t.id)}" aria-label="${escapeHtml(dict.dock.archive)}: ${escapeHtml(copy.subject)}" title="${escapeHtml(dict.dock.archive)}">
@@ -1512,12 +1725,34 @@
       })
       .join('');
 
-    return `<ul class="gq-card-list" role="list">${items}</ul>`;
+    return `<ul class="gq-card-list${isSelecting ? ' gq-card-list--selecting' : ''}" role="list">${items}</ul>`;
+  }
+
+  function renderSentRepliesHTML(thread) {
+    const dict = tr();
+    if (!thread.sentReplies || thread.sentReplies.length === 0) return '';
+    return thread.sentReplies
+      .map(
+        (reply) => `
+        <div class="gq-sent-reply-card">
+          <div class="gq-sent-reply-head">
+            <div class="gq-sent-reply-meta">
+              <span class="gq-sent-pill">${icon('send', { small: true })}${escapeHtml(dict.reading.sentBadge)}</span>
+              <strong>${escapeHtml(dict.reading.you)}</strong>
+              <span>· ${escapeHtml(dict.reading.toSender(thread.sender))}</span>
+            </div>
+            <time class="gq-card-time">${escapeHtml(dict.reading.justNow)}</time>
+          </div>
+          <p class="gq-sent-reply-text">${escapeHtml(reply.text)}</p>
+        </div>`
+      )
+      .join('');
   }
 
   function renderReadingHTML(thread, layerKey) {
     const dict = tr();
     const copy = getThreadCopy(thread);
+    const isSentNav = state.nav === 'sent' && thread.sentReplies.length > 0;
     const activeFileObj =
       state.selectedFile && state.selectedFile.threadId === thread.id
         ? thread.attachments.find((f) => f.name === state.selectedFile.name) || null
@@ -1574,6 +1809,21 @@
         </form>`
       : '';
 
+    const sentRepliesHtml = renderSentRepliesHTML(thread);
+    const messagesHtml = isSentNav
+      ? `${sentRepliesHtml}
+         <div class="gq-original-block">
+           <p class="gq-original-label">${escapeHtml(dict.reading.originalMessage)} · ${escapeHtml(thread.sender)}</p>
+           ${copy.body.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+         </div>`
+      : `<div class="gq-reading-body">
+           ${copy.body.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
+         </div>
+         ${sentRepliesHtml}`;
+
+    const readToggleIcon = thread.unread ? 'mark_email_read' : 'mark_email_unread';
+    const readToggleText = thread.unread ? dict.dock.markRead : dict.dock.markUnread;
+
     return `
       <div class="gq-reading-view">
         <div class="gq-reading-nav">
@@ -1581,13 +1831,19 @@
             ${icon('arrow_back', { small: true })}
             <span>${escapeHtml(dict.reading.back)}</span>
           </button>
-          <span class="gq-card-time">${escapeHtml(copy.time)}</span>
+          <div class="gq-reading-nav-right">
+            <button type="button" class="gq-read-toggle-btn" data-action="thread-toggle-read" data-thread-id="${escapeHtml(thread.id)}" aria-pressed="${thread.unread ? 'true' : 'false'}" aria-label="${escapeHtml(readToggleText)}: ${escapeHtml(copy.subject)}">
+              ${icon(readToggleIcon, { small: true })}
+              <span>${escapeHtml(readToggleText)}</span>
+            </button>
+            <span class="gq-card-time">${escapeHtml(isSentNav ? dict.reading.justNow : copy.time)}</span>
+          </div>
         </div>
 
         <div class="gq-reading-head">
           <div>
-            <h2 class="gq-reading-title">${escapeHtml(copy.subject)}</h2>
-            <div class="gq-reading-meta"><strong>${escapeHtml(thread.sender)}</strong> · ${escapeHtml(copy.role)}</div>
+            <h2 class="gq-reading-title">${escapeHtml(isSentNav ? `${dict.reading.rePrefix}${copy.subject}` : copy.subject)}</h2>
+            <div class="gq-reading-meta"><strong>${escapeHtml(isSentNav ? dict.reading.toSender(thread.sender) : thread.sender)}</strong> · ${escapeHtml(copy.role)}</div>
           </div>
         </div>
 
@@ -1606,9 +1862,7 @@
 
         ${previewHtml}
 
-        <div class="gq-reading-body">
-          ${copy.body.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}
-        </div>
+        ${messagesHtml}
 
         ${replyHtml}
       </div>`;
@@ -1625,7 +1879,7 @@
       const layerKey = mount.dataset.gqApp || 'light';
       slot.innerHTML = openThread ? renderReadingHTML(openThread, layerKey) : listHtml;
     });
-    state.restoredId = null;
+    state.restoredIds = [];
 
     if (focusSelector) {
       const targetMount = getActiveMount(preferredMount);
@@ -1643,12 +1897,13 @@
     updateMainContent(focusSelector, preferredMount);
     updateSnoozeUI();
     updateDockButtons();
-    updateDockFeedback();
+    updateSnackbarUI();
+    updateSearchFilterUI();
     updateSettingsUI();
     syncGlobalReset();
   }
 
-  // ── Snackbar Helper (8s auto-dismiss, pauses on hover/focus) ──
+  // ── Snackbar Helper (10s auto-dismiss, countdown bar synced, pauses on hover/focus) ──
   function clearSnackbarTimer() {
     if (snackbarTimer) {
       clearTimeout(snackbarTimer);
@@ -1666,21 +1921,23 @@
       snackbarRemainingMs = 0;
       snackbarPaused = false;
       state.snackbar = null;
-      updateDockFeedback();
+      updateSnackbarUI();
     }, delay);
   }
 
   function pauseSnackbarTimer() {
     if (!state.snackbar || snackbarPaused) return;
     const elapsed = snackbarTimer ? Date.now() - snackbarStartedAt : 0;
-    snackbarRemainingMs = Math.max(1500, snackbarRemainingMs - elapsed);
+    snackbarRemainingMs = Math.max(200, snackbarRemainingMs - elapsed);
     snackbarPaused = true;
     clearSnackbarTimer();
+    syncSnackbarPausedClass();
   }
 
   function resumeSnackbarTimer() {
     if (!state.snackbar || !snackbarPaused) return;
     snackbarPaused = false;
+    syncSnackbarPausedClass();
     scheduleSnackbarDismiss(snackbarRemainingMs);
   }
 
@@ -1688,21 +1945,23 @@
     clearSnackbarTimer();
     snackbarPaused = false;
     snackbarRemainingMs = SNACKBAR_DURATION_MS;
-    state.snackbar = { ...payload, canUndo: Boolean(canUndo) };
-    updateDockFeedback();
+    snackbarSeq += 1;
+    state.snackbar = { ...payload, id: snackbarSeq, canUndo: Boolean(canUndo) };
+    updateSnackbarUI();
     const hovered = appMounts.some((m) => {
       const el = m.querySelector('.gq-snackbar');
       return el && el.matches(':hover');
     });
     if (hovered) {
       snackbarPaused = true;
+      syncSnackbarPausedClass();
       return;
     }
     scheduleSnackbarDismiss(SNACKBAR_DURATION_MS);
   }
 
   // ── Actions ──
-  function snapshotThread(t, labelKey) {
+  function snapshotThread(t) {
     return {
       threadId: t.id,
       prevStatus: t.status,
@@ -1713,22 +1972,47 @@
       prevStarred: t.starred,
       prevUnread: t.unread,
       prevSnoozedStep: t.snoozedStep,
-      labelKey,
     };
   }
 
-  function triageThread(kind, threadId) {
+  function triageThreads(kind, threadIds) {
     const dict = tr();
-    const target = threadId ? getThreadById(threadId) : getActiveTarget();
-    if (!target) return;
-    const copy = getThreadCopy(target);
+    const rawIds = Array.isArray(threadIds)
+      ? threadIds
+      : threadIds
+        ? [threadIds]
+        : (() => {
+            const active = getActiveTarget();
+            return active ? [active.id] : [];
+          })();
+    const targets = Array.from(new Set(rawIds))
+      .map((id) => getThreadById(id))
+      .filter(Boolean);
+    if (targets.length === 0) return;
+
+    const first = targets[0];
+    const copy = getThreadCopy(first);
 
     if (kind === 'archive' || kind === 'snooze') {
-      state.history.push(snapshotThread(target, kind === 'archive' ? 'archived' : 'snoozed'));
-      const wasReceipt = target.quiet;
-      target.status = kind === 'archive' ? 'archived' : 'snoozed';
-      target.snoozedStep = kind === 'snooze' ? state.snoozeStep : null;
-      state.openThreadId = null;
+      const labelKey = kind === 'archive' ? 'archived' : 'snoozed';
+      state.history.push({
+        items: targets.map((t) => snapshotThread(t)),
+        labelKey,
+      });
+      const allReceipts = targets.every((t) => t.quiet);
+      const triagedIds = targets.map((t) => t.id);
+
+      targets.forEach((t) => {
+        t.status = kind === 'archive' ? 'archived' : 'snoozed';
+        t.snoozedStep = kind === 'snooze' ? state.snoozeStep : null;
+      });
+      state.checkedIds = state.checkedIds.filter((id) => !triagedIds.includes(id));
+      if (hoveredThreadId && triagedIds.includes(hoveredThreadId)) {
+        hoveredThreadId = null;
+      }
+      if (state.openThreadId && triagedIds.includes(state.openThreadId)) {
+        state.openThreadId = null;
+      }
       state.whyFocusOpen = false;
       state.selectedFile = null;
       state.replyOpen = false;
@@ -1738,8 +2022,8 @@
 
       const sbPayload =
         kind === 'archive'
-          ? { kind: wasReceipt ? 'archived-receipt' : 'archived-email' }
-          : { kind: 'snoozed', snoozeStep: state.snoozeStep };
+          ? { kind: allReceipts ? 'archived-receipt' : 'archived-email', count: targets.length }
+          : { kind: 'snoozed', count: targets.length, snoozeStep: state.snoozeStep };
 
       showSnackbar(sbPayload, true);
       syncAll();
@@ -1748,37 +2032,63 @@
     }
 
     if (kind === 'star') {
-      state.history.push(snapshotThread(target, target.starred ? 'unstarred' : 'starred'));
-      target.starred = !target.starred;
+      state.history.push({
+        items: [snapshotThread(first)],
+        labelKey: first.starred ? 'unstarred' : 'starred',
+      });
+      first.starred = !first.starred;
       syncAll();
-      announce(target.starred ? dict.announce.starred(copy.subject) : dict.announce.unstarred(copy.subject));
+      announce(first.starred ? dict.announce.starred(copy.subject) : dict.announce.unstarred(copy.subject));
       return;
     }
 
     if (kind === 'toggle-read') {
-      state.history.push(snapshotThread(target, target.unread ? 'markedRead' : 'markedUnread'));
-      target.unread = !target.unread;
+      state.history.push({
+        items: [snapshotThread(first)],
+        labelKey: first.unread ? 'markedRead' : 'markedUnread',
+      });
+      first.unread = !first.unread;
       syncAll();
-      announce(target.unread ? dict.announce.markedUnread(copy.subject) : dict.announce.markedRead(copy.subject));
+      announce(first.unread ? dict.announce.markedUnread(copy.subject) : dict.announce.markedRead(copy.subject));
       return;
     }
 
     if (kind === 'reply') {
-      state.openThreadId = target.id;
-      state.selectedThreadId = target.id;
+      state.openThreadId = first.id;
+      state.selectedThreadId = first.id;
+      first.unread = false;
       state.whyFocusOpen = false;
       state.selectedFile = null;
       state.replyOpen = true;
       syncAll('[data-reply-input]');
-      announce(dict.announce.replying(target.sender));
+      announce(dict.announce.replying(first.sender));
     }
+  }
+
+  function triageThread(kind, threadId) {
+    triageThreads(kind, threadId ? [threadId] : null);
+  }
+
+  function openThread(threadId, sourceMount, fileName) {
+    const t = getThreadById(threadId);
+    if (!t) return;
+    t.unread = false;
+    state.openThreadId = t.id;
+    state.selectedThreadId = t.id;
+    state.whyFocusOpen = false;
+    state.searchFilterOpen = false;
+    state.settingsOpen = false;
+    state.selectedFile = fileName ? { threadId: t.id, name: fileName } : null;
+    state.replyOpen = false;
+    syncAll('[data-action="back"]', sourceMount);
+    announce(fileName ? tr().announce.previewing(fileName) : tr().announce.opened(getThreadCopy(t).subject));
   }
 
   function demoteFromFocus(threadId) {
     const dict = tr();
     const target = getThreadById(threadId);
     if (!target) return;
-    state.history.push(snapshotThread(target, 'movedOutOfFocus'));
+    state.history.push({ items: [snapshotThread(target)], labelKey: 'movedOutOfFocus' });
     target.bucket = 'other';
     target.urgent = false;
     state.whyFocusOpen = false;
@@ -1793,25 +2103,35 @@
     const dict = tr();
     const entry = state.history.pop();
     if (!entry) return;
-    const t = getThreadById(entry.threadId);
-    if (!t) return;
+    const items = Array.isArray(entry.items) ? entry.items : [entry];
+    const restored = [];
+    items.forEach((snap) => {
+      const t = getThreadById(snap.threadId);
+      if (!t) return;
+      t.status = snap.prevStatus;
+      t.bucket = snap.prevBucket;
+      t.urgent = snap.prevUrgent;
+      t.quiet = snap.prevQuiet;
+      t.showInFocusReceded = snap.prevShowInFocusReceded;
+      t.starred = snap.prevStarred;
+      t.unread = snap.prevUnread;
+      t.snoozedStep = snap.prevSnoozedStep;
+      restored.push(t);
+    });
+    if (!restored.length) return;
     clearSnackbarTimer();
     snackbarPaused = false;
     snackbarRemainingMs = 0;
     state.snackbar = null;
-    t.status = entry.prevStatus;
-    t.bucket = entry.prevBucket;
-    t.urgent = entry.prevUrgent;
-    t.quiet = entry.prevQuiet;
-    t.showInFocusReceded = entry.prevShowInFocusReceded;
-    t.starred = entry.prevStarred;
-    t.unread = entry.prevUnread;
-    t.snoozedStep = entry.prevSnoozedStep;
-    state.selectedThreadId = t.id;
-    state.restoredId = t.id;
+    state.selectedThreadId = restored[0].id;
+    state.restoredIds = restored.map((t) => t.id);
     syncAll();
     const label = dict.historyLabels[entry.labelKey] || entry.labelKey;
-    announce(dict.announce.undid(label, t.sender));
+    announce(
+      restored.length > 1
+        ? dict.announce.undidBulk(label, restored.length)
+        : dict.announce.undid(label, restored[0].sender)
+    );
   }
 
   function resetDemo() {
@@ -1835,14 +2155,18 @@
     state.nav = 'inbox';
     state.filter = 'focus';
     state.searchQuery = '';
+    state.searchFilterOpen = false;
+    state.searchFilters = { unread: false, hasAttachments: false, receipts: false };
     state.whyFocusOpen = false;
     state.settingsOpen = false;
     state.openThreadId = null;
     state.selectedThreadId = 'elena-roadmap';
+    state.checkedIds = [];
     state.selectedFile = null;
     state.replyOpen = false;
     state.replyDraft = '';
     state.snoozeStep = 1;
+    hoveredThreadId = null;
     eachMount((mount) => {
       const searchInput = mount.querySelector('[data-search-input]');
       if (searchInput) searchInput.value = '';
@@ -1857,22 +2181,28 @@
     announce(tr().announce.snoozePreset(tr().snoozeDetents[state.snoozeStep].full));
   }
 
-  function commitCardWithAnimation(threadId, kind) {
+  function commitCardsWithAnimation(threadIds, kind) {
+    const ids = Array.from(new Set(Array.isArray(threadIds) ? threadIds : [threadIds])).filter(Boolean);
+    if (!ids.length) return;
     if (reducedMotionMq.matches) {
-      triageThread(kind, threadId);
+      triageThreads(kind, ids);
       return;
     }
-    const cards = appMounts
-      .map((m) => m.querySelector(`[data-swipe-card="${threadId}"]`))
-      .filter(Boolean);
-    const items = appMounts
-      .map((m) => m.querySelector(`[data-thread-item="${threadId}"]`))
-      .filter(Boolean);
-    const wraps = appMounts
-      .map((m) => m.querySelector(`[data-swipe-wrap="${threadId}"]`))
-      .filter(Boolean);
+    const cards = [];
+    const items = [];
+    const wraps = [];
+    ids.forEach((threadId) => {
+      appMounts.forEach((m) => {
+        const c = m.querySelector(`[data-swipe-card="${threadId}"]`);
+        const it = m.querySelector(`[data-thread-item="${threadId}"]`);
+        const w = m.querySelector(`[data-swipe-wrap="${threadId}"]`);
+        if (c) cards.push(c);
+        if (it) items.push(it);
+        if (w) wraps.push(w);
+      });
+    });
     if (!cards.length || !items.length || !wraps.length) {
-      triageThread(kind, threadId);
+      triageThreads(kind, ids);
       return;
     }
     wraps.forEach((w) => {
@@ -1888,8 +2218,12 @@
         void item.offsetHeight;
         item.classList.add('gq-card-item--collapsing');
       });
-      setTimeout(() => triageThread(kind, threadId), 190);
+      setTimeout(() => triageThreads(kind, ids), 190);
     }, 170);
+  }
+
+  function commitCardWithAnimation(threadId, kind) {
+    commitCardsWithAnimation([threadId], kind);
   }
 
   // ── Full-Range Draggable Light / Dark Split Handle (0% to 100%, Zero Clamping) ──
@@ -1957,8 +2291,9 @@
   window.addEventListener('pointerup', endSplitDrag);
   window.addEventListener('pointercancel', endSplitDrag);
 
-  // ── Cross-Seam Hover Synchronization (Card Hover & Quick Actions Across Light/Dark) ──
+  // ── Cross-Seam Hover Synchronization (Cards + Dial Tooltip Across Light/Dark) ──
   let hoveredThreadId = null;
+  let dialHovered = false;
 
   function setHoveredThread(nextId) {
     if (hoveredThreadId === nextId) return;
@@ -1977,14 +2312,32 @@
     }
   }
 
+  function syncDialTooltipState() {
+    eachMount((mount) => {
+      const wrap = mount.querySelector('[data-dial-wrap]');
+      if (!wrap) return;
+      wrap.classList.toggle('is-tip-open', dialHovered && !dialTooltipDismissed);
+      wrap.classList.toggle('is-tip-dismissed', dialTooltipDismissed);
+    });
+  }
+
   splitViewport.addEventListener('pointerover', (e) => {
     if (splitDrag) return;
     const card = e.target && e.target.closest ? e.target.closest('[data-swipe-card]') : null;
     setHoveredThread(card ? card.dataset.swipeCard : null);
+    const onDial = Boolean(e.target && e.target.closest && e.target.closest('[data-dial-wrap]'));
+    if (onDial !== dialHovered) {
+      dialHovered = onDial;
+      if (!onDial) dialTooltipDismissed = false;
+      syncDialTooltipState();
+    }
   });
 
   splitViewport.addEventListener('pointerleave', () => {
     setHoveredThread(null);
+    dialHovered = false;
+    dialTooltipDismissed = false;
+    syncDialTooltipState();
   });
 
   // ── Swipe-to-Triage Pointer / Drag Gesture Controller (Synced Across Both Layers) ──
@@ -1994,7 +2347,7 @@
     if (e.target.closest('[data-split-handle]')) return;
     const card = e.target.closest('[data-swipe-card]');
     if (!card) return;
-    if (e.target.closest('.gq-att-chip, .gq-qa-btn')) return;
+    if (e.target.closest('.gq-card-check, .gq-att-chip, .gq-qa-btn')) return;
     if (e.button && e.button !== 0) return;
 
     const threadId = card.dataset.swipeCard;
@@ -2023,7 +2376,7 @@
     const rawDy = e.clientY - swipe.startY;
 
     if (!swipe.locked) {
-      if (Math.abs(rawDx) > 8 && Math.abs(rawDx) > Math.abs(rawDy)) {
+      if (Math.abs(rawDx) > DRAG_LOCK_PX && Math.abs(rawDx) > Math.abs(rawDy)) {
         swipe.locked = true;
         swipe.cards.forEach((c) => {
           c.classList.add('is-dragging');
@@ -2036,7 +2389,7 @@
             // ignore synthetic pointer events without capture
           }
         }
-      } else if (Math.abs(rawDy) > 12) {
+      } else if (Math.abs(rawDy) > DRAG_LOCK_PX) {
         swipe = null;
         return;
       } else {
@@ -2173,10 +2526,23 @@
   // ── Delegated Clicks inside Dual-Layer Material 3 Window ──
   splitViewport.addEventListener('click', (e) => {
     if (e.target.closest('[data-split-handle]')) return;
+    const sourceMount = e.target.closest('[data-gq-app]');
     const btn = e.target.closest('[data-action]');
-    if (!btn) return;
+
+    // Unified card click: clicking ANY non-control area of the card opens the thread
+    if (!btn) {
+      const card = e.target.closest('[data-swipe-card]');
+      if (
+        card &&
+        !e.target.closest('.gq-card-check, .gq-att-chip, .gq-qa-btn') &&
+        Date.now() >= suppressClickUntil
+      ) {
+        openThread(card.dataset.swipeCard, sourceMount);
+      }
+      return;
+    }
+
     const action = btn.dataset.action;
-    const sourceMount = btn.closest('[data-gq-app]');
 
     if (Date.now() < suppressClickUntil && (action === 'open-thread' || action === 'open-file')) {
       e.preventDefault();
@@ -2201,13 +2567,56 @@
         announce(tr().announce.themeSplit);
       }
     } else if (action === 'toggle-settings') {
+      state.searchFilterOpen = false;
       state.settingsOpen = !state.settingsOpen;
+      updateSearchFilterUI();
       updateSettingsUI();
+    } else if (action === 'toggle-search-filter') {
+      state.settingsOpen = false;
+      state.searchFilterOpen = !state.searchFilterOpen;
+      updateSettingsUI();
+      updateSearchFilterUI();
+    } else if (action === 'toggle-search-filter-opt') {
+      const key = btn.dataset.filterKey;
+      if (key && key in state.searchFilters) {
+        state.searchFilters[key] = !state.searchFilters[key];
+        state.openThreadId = null;
+        state.checkedIds = [];
+        const visible = getVisibleThreads();
+        state.selectedThreadId = visible[0] ? visible[0].id : null;
+        syncAll(`[data-action="toggle-search-filter-opt"][data-filter-key="${key}"]`, sourceMount);
+      }
+    } else if (action === 'clear-search-filters') {
+      const fromEmpty = Boolean(btn.closest('.gq-zero-state'));
+      state.searchFilters = { unread: false, hasAttachments: false, receipts: false };
+      if (fromEmpty) {
+        state.searchQuery = '';
+        eachMount((mount) => {
+          const input = mount.querySelector('[data-search-input]');
+          if (input) input.value = '';
+        });
+      }
+      state.openThreadId = null;
+      const visible = getVisibleThreads();
+      state.selectedThreadId = visible[0] ? visible[0].id : null;
+      syncAll();
+    } else if (action === 'toggle-check') {
+      e.stopPropagation();
+      const threadId = btn.dataset.threadId;
+      if (!threadId) return;
+      const idx = state.checkedIds.indexOf(threadId);
+      if (idx === -1) state.checkedIds.push(threadId);
+      else state.checkedIds.splice(idx, 1);
+      updateMainContent(`[data-action="toggle-check"][data-thread-id="${threadId}"]`, sourceMount);
+      updateDockButtons();
+      syncGlobalReset();
     } else if (action === 'nav') {
       state.nav = btn.dataset.navId;
       state.openThreadId = null;
       state.whyFocusOpen = false;
       state.settingsOpen = false;
+      state.searchFilterOpen = false;
+      state.checkedIds = [];
       state.selectedFile = null;
       state.replyOpen = false;
       const visible = getVisibleThreads();
@@ -2217,7 +2626,9 @@
     } else if (action === 'filter') {
       state.filter = btn.dataset.filterOpt;
       state.whyFocusOpen = false;
+      state.searchFilterOpen = false;
       state.openThreadId = null;
+      state.checkedIds = [];
       const visible = getVisibleThreads();
       state.selectedThreadId = visible[0] ? visible[0].id : null;
       syncAll();
@@ -2229,25 +2640,9 @@
     } else if (action === 'demote-focus') {
       demoteFromFocus(btn.dataset.threadId);
     } else if (action === 'open-thread') {
-      const t = getThreadById(btn.dataset.threadId);
-      if (!t) return;
-      state.openThreadId = t.id;
-      state.selectedThreadId = t.id;
-      state.whyFocusOpen = false;
-      state.selectedFile = null;
-      state.replyOpen = false;
-      syncAll('[data-action="back"]', sourceMount);
-      announce(tr().announce.opened(getThreadCopy(t).subject));
+      openThread(btn.dataset.threadId, sourceMount);
     } else if (action === 'open-file') {
-      const t = getThreadById(btn.dataset.threadId);
-      if (!t) return;
-      state.openThreadId = t.id;
-      state.selectedThreadId = t.id;
-      state.whyFocusOpen = false;
-      state.selectedFile = { threadId: t.id, name: btn.dataset.fileName };
-      state.replyOpen = false;
-      syncAll('[data-action="back"]', sourceMount);
-      announce(tr().announce.previewing(btn.dataset.fileName));
+      openThread(btn.dataset.threadId, sourceMount, btn.dataset.fileName);
     } else if (action === 'toggle-file') {
       const same =
         state.selectedFile &&
@@ -2267,12 +2662,22 @@
       commitCardWithAnimation(btn.dataset.threadId, 'snooze');
     } else if (action === 'qa-toggle-read') {
       triageThread('toggle-read', btn.dataset.threadId);
+    } else if (action === 'thread-toggle-read') {
+      triageThread('toggle-read', btn.dataset.threadId);
+      const targetMount = getActiveMount(sourceMount);
+      const toggleBtn = targetMount ? targetMount.querySelector('[data-action="thread-toggle-read"]') : null;
+      if (toggleBtn) toggleBtn.focus();
     } else if (action === 'qa-toggle-star') {
       triageThread('star', btn.dataset.threadId);
     } else if (action === 'dock-archive') {
-      const t = getActiveTarget();
-      if (t && !state.openThreadId) commitCardWithAnimation(t.id, 'archive');
-      else triageThread('archive');
+      const checkedVisible = !state.openThreadId ? getCheckedVisibleThreads() : [];
+      if (checkedVisible.length > 0) {
+        commitCardsWithAnimation(checkedVisible.map((t) => t.id), 'archive');
+      } else {
+        const t = getActiveTarget();
+        if (t && !state.openThreadId) commitCardWithAnimation(t.id, 'archive');
+        else triageThread('archive');
+      }
     } else if (action === 'dock-star') {
       triageThread('star');
     } else if (action === 'dock-reply') {
@@ -2286,9 +2691,14 @@
     } else if (action === 'snooze-chip') {
       const idx = Number(btn.dataset.snoozeIdx);
       setSnoozeStep(idx);
-      const t = getActiveTarget();
-      if (t && !state.openThreadId) commitCardWithAnimation(t.id, 'snooze');
-      else triageThread('snooze');
+      const checkedVisible = !state.openThreadId ? getCheckedVisibleThreads() : [];
+      if (checkedVisible.length > 0) {
+        commitCardsWithAnimation(checkedVisible.map((t) => t.id), 'snooze');
+      } else {
+        const t = getActiveTarget();
+        if (t && !state.openThreadId) commitCardWithAnimation(t.id, 'snooze');
+        else triageThread('snooze');
+      }
     } else if (action === 'cancel-reply') {
       state.replyOpen = false;
       state.replyDraft = '';
@@ -2308,8 +2718,11 @@
         const input = mount.querySelector('[data-search-input]');
         if (input && input !== e.target) input.value = state.searchQuery;
       });
+      if (state.openThreadId) state.openThreadId = null;
+      updateFilterUI();
       updateMainContent();
       updateDockButtons();
+      syncGlobalReset();
     } else if (e.target.matches('[data-reply-input]')) {
       state.replyDraft = e.target.value;
       eachMount((mount) => {
@@ -2324,8 +2737,10 @@
     e.preventDefault();
     const sourceMount = e.target.closest('[data-gq-app]');
     const t = state.openThreadId ? getThreadById(state.openThreadId) : null;
-    if (!t || !state.replyDraft.trim()) return;
+    const replyText = state.replyDraft.trim();
+    if (!t || !replyText) return;
     t.replied = true;
+    t.sentReplies.push({ text: replyText });
     state.replyOpen = false;
     state.replyDraft = '';
     const sbPayload = { kind: 'replied', sender: t.sender };
@@ -2334,7 +2749,7 @@
     announce(formatSnackbarMessage(sbPayload));
   });
 
-  // Close settings popover and Legacy snooze dropdown on outside click
+  // Close settings popover, search filter popover, and Legacy snooze dropdown on outside click
   document.addEventListener('click', (e) => {
     if (
       state.settingsOpen &&
@@ -2344,6 +2759,14 @@
     ) {
       state.settingsOpen = false;
       updateSettingsUI();
+    }
+    if (
+      state.searchFilterOpen &&
+      !e.target.closest('[data-search-wrap]') &&
+      !e.target.closest('.gq-studio-lang-toggle')
+    ) {
+      state.searchFilterOpen = false;
+      updateSearchFilterUI();
     }
     if (
       state.legacy.snoozeMenu &&
@@ -2359,7 +2782,21 @@
     globalResetBtn.addEventListener('click', resetDemo);
   }
 
-  // ── Keyboard Shortcuts ──
+  function getShortcutTargetIds(allowBulk) {
+    if (state.openThreadId) return [state.openThreadId];
+    const visible = getVisibleThreads();
+    if (hoveredThreadId && visible.some((t) => t.id === hoveredThreadId)) {
+      return [hoveredThreadId];
+    }
+    if (allowBulk) {
+      const checkedVisible = getCheckedVisibleThreads();
+      if (checkedVisible.length > 0) return checkedVisible.map((t) => t.id);
+    }
+    const active = getActiveTarget();
+    return active ? [active.id] : [];
+  }
+
+  // ── Keyboard Shortcuts (Hover-First E / S / K / R + Z Undo) ──
   window.addEventListener('keydown', (e) => {
     if (state.view === 'before') {
       if (e.key === 'Escape') {
@@ -2386,7 +2823,16 @@
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable);
 
     if (e.key === 'Escape') {
-      if (state.settingsOpen) {
+      const dialFocused = Boolean(e.target && e.target.closest && e.target.closest('[data-dial-wrap]'));
+      if (dialHovered || dialFocused) {
+        dialTooltipDismissed = true;
+        syncDialTooltipState();
+      }
+      if (state.searchFilterOpen) {
+        state.searchFilterOpen = false;
+        updateSearchFilterUI();
+        e.preventDefault();
+      } else if (state.settingsOpen) {
         state.settingsOpen = false;
         updateSettingsUI();
         e.preventDefault();
@@ -2426,20 +2872,22 @@
 
     const key = e.key.toLowerCase();
     if (key === 'e') {
-      const t = getActiveTarget();
-      if (t && !state.openThreadId) commitCardWithAnimation(t.id, 'archive');
-      else triageThread('archive');
+      const ids = getShortcutTargetIds(true);
+      if (ids.length && !state.openThreadId) commitCardsWithAnimation(ids, 'archive');
+      else if (ids.length) triageThreads('archive', ids);
       e.preventDefault();
     } else if (key === 's') {
-      const t = getActiveTarget();
-      if (t && !state.openThreadId) commitCardWithAnimation(t.id, 'snooze');
-      else triageThread('snooze');
+      const ids = getShortcutTargetIds(true);
+      if (ids.length && !state.openThreadId) commitCardsWithAnimation(ids, 'snooze');
+      else if (ids.length) triageThreads('snooze', ids);
       e.preventDefault();
     } else if (key === 'k') {
-      triageThread('star');
+      const ids = getShortcutTargetIds(false);
+      if (ids.length) triageThread('star', ids[0]);
       e.preventDefault();
     } else if (key === 'r') {
-      triageThread('reply');
+      const ids = getShortcutTargetIds(false);
+      if (ids.length) triageThread('reply', ids[0]);
       e.preventDefault();
     } else if (key === 'z') {
       undoLast();
